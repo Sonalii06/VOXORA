@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../core/layout/app_shell.dart';
 import '../../core/widgets/route_placeholder.dart';
+import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../config/app_constants.dart';
 
 /// Application [GoRouter] exposed via Riverpod for testability and future guards.
@@ -20,11 +21,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.home,
-                builder: (context, state) => const RoutePlaceholder(
-                  title: 'Home',
-                  routePath: AppRoutes.home,
-                  icon: LucideIcons.house,
-                ),
+                builder: (context, state) => const DashboardScreen(),
               ),
             ],
           ),
@@ -32,11 +29,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: AppRoutes.setup,
-                builder: (context, state) => const RoutePlaceholder(
-                  title: 'Session Setup',
-                  routePath: AppRoutes.setup,
-                  icon: LucideIcons.slidersHorizontal,
-                ),
+                builder: (context, state) {
+                  final mode = state.uri.queryParameters['mode'];
+                  return RoutePlaceholder(
+                    title: 'New Interview',
+                    routePath: mode == null
+                        ? AppRoutes.setup
+                        : AppRoutes.setupWithMode(mode),
+                    icon: LucideIcons.circlePlus,
+                  );
+                },
               ),
             ],
           ),
@@ -45,7 +47,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppRoutes.history,
                 builder: (context, state) => const RoutePlaceholder(
-                  title: 'Session History',
+                  title: 'History',
                   routePath: AppRoutes.history,
                   icon: LucideIcons.history,
                 ),
@@ -55,16 +57,70 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: AppRoutes.profile,
+                path: AppRoutes.performance,
                 builder: (context, state) => const RoutePlaceholder(
-                  title: 'Profile & Settings',
-                  routePath: AppRoutes.profile,
-                  icon: LucideIcons.user,
+                  title: 'Performance',
+                  routePath: AppRoutes.performance,
+                  icon: LucideIcons.trendingUp,
                 ),
               ),
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.resume,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Resume Upload',
+          routePath: AppRoutes.resume,
+          icon: LucideIcons.fileText,
+          showBackBar: true,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.repository,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Repository Upload',
+          routePath: AppRoutes.repository,
+          icon: LucideIcons.gitBranch,
+          showBackBar: true,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.preferences,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Interview Preferences',
+          routePath: AppRoutes.preferences,
+          icon: LucideIcons.slidersHorizontal,
+          showBackBar: true,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.briefing,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Interview Briefing',
+          routePath: AppRoutes.briefing,
+          icon: LucideIcons.clipboardCheck,
+          showBackBar: true,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.profile,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Profile',
+          routePath: AppRoutes.profile,
+          icon: LucideIcons.user,
+          showBackBar: true,
+        ),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const RoutePlaceholder(
+          title: 'Settings',
+          routePath: AppRoutes.settings,
+          icon: LucideIcons.settings,
+          showBackBar: true,
+        ),
       ),
       GoRoute(
         path: AppRoutes.interview,
@@ -82,7 +138,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return RoutePlaceholder(
             title: 'Feedback Report',
             routePath: AppRoutes.feedbackFor(sessionId),
-            icon: LucideIcons.barChart2,
+            icon: LucideIcons.chartBar,
             showBackBar: true,
           );
         },
