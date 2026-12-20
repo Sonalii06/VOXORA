@@ -620,15 +620,17 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
           children: [
             Row(
               children: [
-                Expanded(
+                const Expanded(
                   child: Text(
                     'Quick search',
                     style: VoxoraTypography.titleMedium,
                   ),
                 ),
-                const VoxoraBadge(
-                  label: 'ESC',
-                  mono: true,
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(LucideIcons.x, size: 18),
+                  tooltip: 'Close search',
+                  visualDensity: VisualDensity.compact,
                 ),
               ],
             ),
@@ -639,7 +641,7 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
               style: VoxoraTypography.bodyLarge,
               onChanged: (value) => setState(() => _query = value),
               decoration: const InputDecoration(
-                hintText: 'Search sessions, IDs, or interview modes...',
+                hintText: 'Search sessions, IDs, or modes...',
                 prefixIcon: Icon(LucideIcons.search, size: 18),
               ),
             ),

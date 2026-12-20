@@ -133,7 +133,7 @@ class _StatsRow extends StatelessWidget {
         const SizedBox(width: VoxoraSpacing.xs),
         Expanded(
           child: VoxoraTelemetryTile(
-            label: 'Avg readiness',
+            label: 'Readiness',
             value: VoxoraFormatters.percent(snapshot.averageReadiness),
             icon: LucideIcons.gauge,
             highlight: true,
