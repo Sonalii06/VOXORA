@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:voxora/app/app.dart';
 import 'package:voxora/core/mock/mock_services.dart';
 import 'package:voxora/core/mock/sample_data.dart';
@@ -7,16 +8,16 @@ import 'package:voxora/core/services/interview_models.dart';
 import 'package:voxora/core/utils/formatters.dart';
 
 void main() {
-  testWidgets('VoxoraApp boots into mobile shell and switches tabs', (
+  testWidgets('VoxoraApp boots into dashboard shell, switches tabs, and opens drawer', (
     tester,
   ) async {
     await tester.pumpWidget(const ProviderScope(child: VoxoraApp()));
     await tester.pumpAndSettle();
 
-    expect(find.text('VOXORA'), findsOneWidget);
-    expect(find.text('/'), findsOneWidget);
+    expect(find.text('Overview'), findsWidgets);
+    expect(find.text('Good morning, Alex.'), findsOneWidget);
 
-    await tester.tap(find.text('Setup'));
+    await tester.tap(find.text('New Interview'));
     await tester.pumpAndSettle();
     expect(find.text('/setup'), findsOneWidget);
 
@@ -24,9 +25,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('/history'), findsOneWidget);
 
-    await tester.tap(find.text('Profile'));
+    await tester.tap(find.text('Performance'));
     await tester.pumpAndSettle();
-    expect(find.text('/profile'), findsOneWidget);
+    expect(find.text('/performance'), findsOneWidget);
+
+    await tester.tap(find.byIcon(LucideIcons.menu));
+    await tester.pumpAndSettle();
+    expect(find.text('Profile'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
   });
 
   test('VoxoraFormatters formats durations and telemetry accurately', () {
@@ -45,6 +51,12 @@ void main() {
       VoxoraFormatters.durationLabel(const Duration(minutes: 12)),
       '12m',
     );
+    expect(
+      VoxoraFormatters.durationLabel(const Duration(hours: 4, minutes: 35)),
+      '4h 35m',
+    );
+    expect(VoxoraFormatters.fileSizeKb(284), '284 KB');
+    expect(VoxoraFormatters.fileSizeKb(2048), '2.0 MB');
     expect(VoxoraFormatters.latencyMs(240), '240 ms');
     expect(VoxoraFormatters.percent(83.6), '84%');
   });
