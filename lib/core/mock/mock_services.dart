@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/dashboard_repository.dart';
 import '../services/interview_engine.dart';
 import '../services/interview_models.dart';
+import '../services/resume_repository.dart';
 import '../services/voice_service.dart';
 import 'sample_data.dart';
 
@@ -51,6 +52,83 @@ class MockDashboardRepository implements DashboardRepository {
       await Future<void>.delayed(latency);
     }
     return VoxoraSampleData.buildDashboardSnapshot();
+  }
+}
+
+/// Provider for the active [ResumeRepository].
+/// Override this in `ProviderScope` for live file upload/parsing or tests.
+final resumeRepositoryProvider = Provider<ResumeRepository>(
+  (ref) => MockResumeRepository(),
+);
+
+/// Deterministic mock [ResumeRepository] backed by sample student data.
+class MockResumeRepository implements ResumeRepository {
+  MockResumeRepository({
+    this.initialDetails,
+    this.latency = Duration.zero,
+  });
+
+  final ResumeDocumentDetails? initialDetails;
+  final Duration latency;
+  ResumeDocumentDetails? _current;
+  bool _initialized = false;
+
+  ResumeDocumentDetails? _ensureInit() {
+    if (!_initialized) {
+      _initialized = true;
+      _current =
+          initialDetails ??
+          ResumeDocumentDetails(
+            profile: VoxoraSampleData.activeResume,
+            skills: VoxoraSampleData.extractedSkills,
+            projects: VoxoraSampleData.extractedProjects,
+          );
+    }
+    return _current;
+  }
+
+  @override
+  Future<ResumeDocumentDetails?> fetchActiveResume() async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
+    return _ensureInit();
+  }
+
+  @override
+  Future<ResumeDocumentDetails> uploadResume({
+    required String fileName,
+    required int fileSizeKb,
+    required String roleTarget,
+  }) async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
+    final uploaded = ResumeDocumentDetails(
+      profile: ResumeProfile(
+        fileName: fileName,
+        status: ResumeStatus.ready,
+        updatedAt: DateTime.now(),
+        fileSizeKb: fileSizeKb,
+        skillsDetected: VoxoraSampleData.extractedSkills.length,
+        projectsDetected: VoxoraSampleData.extractedProjects.length,
+        roleTarget: roleTarget,
+      ),
+      skills: VoxoraSampleData.extractedSkills,
+      projects: VoxoraSampleData.extractedProjects,
+    );
+    _initialized = true;
+    _current = uploaded;
+    return uploaded;
+  }
+
+  @override
+  Future<void> removeResume() async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
+    _initialized = true;
+    _current = null;
   }
 }
 
