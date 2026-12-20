@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../core/layout/app_shell.dart';
 import '../../core/widgets/route_placeholder.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
+import '../../features/setup/presentation/new_interview_screen.dart';
 import '../config/app_constants.dart';
 
 /// Application [GoRouter] exposed via Riverpod for testability and future guards.
@@ -31,13 +32,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                 path: AppRoutes.setup,
                 builder: (context, state) {
                   final mode = state.uri.queryParameters['mode'];
-                  return RoutePlaceholder(
-                    title: 'New Interview',
-                    routePath: mode == null
-                        ? AppRoutes.setup
-                        : AppRoutes.setupWithMode(mode),
-                    icon: LucideIcons.circlePlus,
-                  );
+                  return NewInterviewScreen(initialMode: mode);
                 },
               ),
             ],
