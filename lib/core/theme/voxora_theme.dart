@@ -14,7 +14,7 @@ abstract final class VoxoraTheme {
       onPrimary: VoxoraColors.onPrimary,
       secondary: VoxoraColors.textSecondary,
       onSecondary: VoxoraColors.background,
-      error: VoxoraColors.primaryHover,
+      error: VoxoraColors.error,
       onError: VoxoraColors.textPrimary,
       surface: VoxoraColors.surface,
       onSurface: VoxoraColors.textPrimary,

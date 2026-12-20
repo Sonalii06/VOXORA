@@ -46,4 +46,18 @@ abstract final class VoxoraColors {
 
   /// Foreground color placed on top of [primary] buttons.
   static const Color onPrimary = Color(0xFF141417);
+
+  /// Semantic status colors — used strictly for meaningful status indicators.
+  static const Color success = Color(0xFF4ADE80);
+  static const Color warning = Color(0xFFF5B041);
+  static const Color error = Color(0xFFEF5350);
+
+  static Color get successSubtle => success.withValues(alpha: 0.12);
+  static Color get successBorder => success.withValues(alpha: 0.30);
+
+  static Color get warningSubtle => warning.withValues(alpha: 0.12);
+  static Color get warningBorder => warning.withValues(alpha: 0.30);
+
+  static Color get errorSubtle => error.withValues(alpha: 0.12);
+  static Color get errorBorder => error.withValues(alpha: 0.30);
 }

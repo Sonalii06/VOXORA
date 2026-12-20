@@ -1,10 +1,13 @@
 /// Supported interview session modes.
 enum InterviewMode {
-  viva('Viva'),
-  placement('Placement');
+  viva('Mock Viva', 'Viva'),
+  technical('Technical Interview', 'Technical'),
+  placement('Placement Interview', 'Placement'),
+  projectDefence('Project Defence', 'Defence');
 
-  const InterviewMode(this.label);
+  const InterviewMode(this.title, this.label);
 
+  final String title;
   final String label;
 }
 
@@ -156,4 +159,96 @@ class InterviewSessionRecord {
   final List<String> improvements;
   final List<RubricCriterion> rubric;
   final List<TranscriptTurn> transcript;
+}
+
+/// Parsing status for an uploaded candidate resume.
+enum ResumeStatus {
+  notUploaded('Not uploaded'),
+  processing('Parsing'),
+  ready('Ready'),
+  needsReview('Needs review');
+
+  const ResumeStatus(this.label);
+
+  final String label;
+}
+
+/// Metadata for the candidate's active resume document.
+class ResumeProfile {
+  const ResumeProfile({
+    required this.fileName,
+    required this.status,
+    required this.updatedAt,
+    required this.fileSizeKb,
+    required this.skillsDetected,
+    required this.projectsDetected,
+    this.roleTarget,
+  });
+
+  final String fileName;
+  final ResumeStatus status;
+  final DateTime updatedAt;
+  final int fileSizeKb;
+  final int skillsDetected;
+  final int projectsDetected;
+  final String? roleTarget;
+}
+
+/// A single point on the readiness trend chart.
+class ReadinessTrendPoint {
+  const ReadinessTrendPoint({
+    required this.label,
+    required this.score,
+    required this.sessionId,
+  });
+
+  final String label;
+  final int score;
+  final String sessionId;
+}
+
+/// Lightweight notification item shown in the top-bar notifications sheet.
+class AppNotificationItem {
+  const AppNotificationItem({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.timeAgo,
+    this.unread = false,
+  });
+
+  final String id;
+  final String title;
+  final String body;
+  final String timeAgo;
+  final bool unread;
+}
+
+/// Aggregated data powering the Main Dashboard (Overview) screen.
+class DashboardSnapshot {
+  const DashboardSnapshot({
+    required this.candidateFirstName,
+    required this.candidateFullName,
+    required this.candidateInitials,
+    required this.totalInterviews,
+    required this.averageReadiness,
+    required this.totalPracticeDuration,
+    required this.readinessDelta,
+    required this.recentSessions,
+    required this.trendPoints,
+    this.resume,
+    this.notifications = const [],
+  });
+
+  final String candidateFirstName;
+  final String candidateFullName;
+  final String candidateInitials;
+  final int totalInterviews;
+  final int averageReadiness;
+  final Duration totalPracticeDuration;
+  final int readinessDelta;
+  final List<InterviewSessionRecord> recentSessions;
+  final List<ReadinessTrendPoint> trendPoints;
+  final ResumeProfile? resume;
+  final List<AppNotificationItem> notifications;
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/dashboard_repository.dart';
 import '../services/interview_engine.dart';
 import '../services/interview_models.dart';
 import '../services/voice_service.dart';
@@ -25,6 +26,33 @@ final voiceServiceProvider = Provider<VoiceService>((ref) {
 final sessionHistoryProvider = Provider<List<InterviewSessionRecord>>(
   (ref) => VoxoraSampleData.sessions,
 );
+
+/// Provider for the active [DashboardRepository].
+/// Override this in `ProviderScope` for live backend calls or widget tests.
+final dashboardRepositoryProvider = Provider<DashboardRepository>(
+  (ref) => MockDashboardRepository(),
+);
+
+/// Async overview data powering Screen 08 (Main Dashboard).
+final dashboardOverviewProvider = FutureProvider<DashboardSnapshot>(
+  (ref) => ref.watch(dashboardRepositoryProvider).fetchOverview(),
+  retry: (retryCount, error) => null,
+);
+
+/// Deterministic mock [DashboardRepository] returning realistic sample data.
+class MockDashboardRepository implements DashboardRepository {
+  MockDashboardRepository({this.latency = Duration.zero});
+
+  final Duration latency;
+
+  @override
+  Future<DashboardSnapshot> fetchOverview() async {
+    if (latency > Duration.zero) {
+      await Future<void>.delayed(latency);
+    }
+    return VoxoraSampleData.buildDashboardSnapshot();
+  }
+}
 
 /// Deterministic mock [InterviewEngine] for frontend prototyping.
 class MockInterviewEngine implements InterviewEngine {

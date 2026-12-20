@@ -23,11 +23,24 @@ abstract final class VoxoraFormatters {
 
   /// Formats a [Duration] as a concise label such as `18m` or `12m 30s`.
   static String durationLabel(Duration duration) {
-    final minutes = duration.inMinutes;
+    final hours = duration.inHours;
+    final minutes = duration.inMinutes % 60;
     final seconds = duration.inSeconds % 60;
+    if (hours > 0) {
+      if (minutes == 0) return '${hours}h';
+      return '${hours}h ${minutes}m';
+    }
     if (minutes == 0) return '${seconds}s';
     if (seconds == 0) return '${minutes}m';
     return '${minutes}m ${seconds}s';
+  }
+
+  /// Formats a file size in kilobytes concisely (e.g., `284 KB` or `1.4 MB`).
+  static String fileSizeKb(int kilobytes) {
+    if (kilobytes >= 1024) {
+      return '${(kilobytes / 1024).toStringAsFixed(1)} MB';
+    }
+    return '$kilobytes KB';
   }
 
   /// Formats a latency value in milliseconds (e.g., `240 ms`).
