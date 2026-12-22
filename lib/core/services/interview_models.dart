@@ -54,6 +54,10 @@ class SessionConfiguration {
     required this.difficulty,
     required this.targetQuestions,
     required this.targetDuration,
+    this.followUpProbing = true,
+    this.pressureMode = false,
+    this.useResumeContext = true,
+    this.allowHints = false,
   });
 
   final InterviewMode mode;
@@ -61,6 +65,10 @@ class SessionConfiguration {
   final InterviewDifficulty difficulty;
   final int targetQuestions;
   final Duration targetDuration;
+  final bool followUpProbing;
+  final bool pressureMode;
+  final bool useResumeContext;
+  final bool allowHints;
 
   SessionConfiguration copyWith({
     InterviewMode? mode,
@@ -68,6 +76,10 @@ class SessionConfiguration {
     InterviewDifficulty? difficulty,
     int? targetQuestions,
     Duration? targetDuration,
+    bool? followUpProbing,
+    bool? pressureMode,
+    bool? useResumeContext,
+    bool? allowHints,
   }) {
     return SessionConfiguration(
       mode: mode ?? this.mode,
@@ -75,6 +87,10 @@ class SessionConfiguration {
       difficulty: difficulty ?? this.difficulty,
       targetQuestions: targetQuestions ?? this.targetQuestions,
       targetDuration: targetDuration ?? this.targetDuration,
+      followUpProbing: followUpProbing ?? this.followUpProbing,
+      pressureMode: pressureMode ?? this.pressureMode,
+      useResumeContext: useResumeContext ?? this.useResumeContext,
+      allowHints: allowHints ?? this.allowHints,
     );
   }
 }

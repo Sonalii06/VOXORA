@@ -19,7 +19,7 @@ void main() {
 
     await tester.tap(find.text('New Interview'));
     await tester.pumpAndSettle();
-    expect(find.text('/setup'), findsOneWidget);
+    expect(find.text('Start new interview'), findsOneWidget);
 
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();

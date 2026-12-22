@@ -80,7 +80,8 @@ void main() {
     await tester.tap(find.text('Project Defence'));
     await tester.pumpAndSettle();
 
-    expect(find.text('/setup?mode=projectDefence'), findsOneWidget);
+    expect(find.text('Start new interview'), findsOneWidget);
+    expect(find.text('Attach project repository'), findsOneWidget);
   });
 
   testWidgets('Dashboard renders empty state when candidate has no sessions', (
