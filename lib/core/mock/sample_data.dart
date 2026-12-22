@@ -1,4 +1,5 @@
 import '../services/interview_models.dart';
+import '../services/resume_repository.dart';
 
 /// Realistic sample data used throughout the VOXORA frontend prototype.
 abstract final class VoxoraSampleData {
@@ -261,6 +262,57 @@ abstract final class VoxoraSampleData {
     projectsDetected: 4,
     roleTarget: 'SDE-1 / Backend Intern',
   );
+
+  static const List<String> resumeRolePresets = [
+    'SDE-1 / Backend Intern',
+    'Flutter Developer',
+    'Full-Stack SDE',
+    'Systems Engineer',
+  ];
+
+  static const List<String> extractedSkills = [
+    'Dart',
+    'Flutter',
+    'Go',
+    'Python',
+    'PostgreSQL',
+    'Redis',
+    'Docker',
+    'REST APIs',
+    'gRPC',
+    'Linux',
+    'Git',
+    'CI/CD',
+    'SQL Indexing',
+    'Unit Testing',
+    'Riverpod',
+    'System Design',
+    'WebSockets',
+    'JWT Auth',
+  ];
+
+  static const List<ResumeProjectHighlight> extractedProjects = [
+    ResumeProjectHighlight(
+      title: 'PulseDB',
+      stack: 'Go · Raft · WAL',
+      summary: 'Replicated key-value store supporting leader failover and snapshotting.',
+    ),
+    ResumeProjectHighlight(
+      title: 'CampusRide',
+      stack: 'Flutter · PostgreSQL · WebSockets',
+      summary: 'Real-time student carpool matching app with route deviation alerts.',
+    ),
+    ResumeProjectHighlight(
+      title: 'DocuLint',
+      stack: 'Python · OpenAPI · GitHub Actions',
+      summary: 'CLI linter catching breaking schema changes in CI pull requests.',
+    ),
+    ResumeProjectHighlight(
+      title: 'QuizForge',
+      stack: 'Dart · Riverpod · REST',
+      summary: 'Timed practice engine for core CS exams with mastery tracking.',
+    ),
+  ];
 
   static const List<ReadinessTrendPoint> readinessTrend = [
     ReadinessTrendPoint(label: 'S1', score: 71, sessionId: 'VX-2019'),

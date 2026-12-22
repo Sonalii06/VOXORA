@@ -6,6 +6,7 @@ import '../../core/layout/app_shell.dart';
 import '../../core/widgets/route_placeholder.dart';
 import '../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../features/setup/presentation/new_interview_screen.dart';
+import '../../features/setup/presentation/resume_upload_screen.dart';
 import '../config/app_constants.dart';
 
 /// Application [GoRouter] exposed via Riverpod for testability and future guards.
@@ -65,12 +66,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: AppRoutes.resume,
-        builder: (context, state) => const RoutePlaceholder(
-          title: 'Resume Upload',
-          routePath: AppRoutes.resume,
-          icon: LucideIcons.fileText,
-          showBackBar: true,
-        ),
+        builder: (context, state) => const ResumeUploadScreen(),
       ),
       GoRoute(
         path: AppRoutes.repository,
