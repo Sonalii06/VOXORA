@@ -11,6 +11,15 @@ abstract final class VoxoraSampleData {
     'Compiler Design',
   ];
 
+  static const List<String> technicalTopics = [
+    'Data Structures & Algorithms',
+    'System Design Fundamentals',
+    'Backend Engineering (SDE-1)',
+    'Frontend Engineering (Flutter)',
+    'SQL & Query Optimization',
+    'Concurrency & Multithreading',
+  ];
+
   static const List<String> placementTopics = [
     'Backend Engineering (SDE-1)',
     'Frontend Engineering (Flutter)',
@@ -20,10 +29,21 @@ abstract final class VoxoraSampleData {
     'Full-Stack Project Deep Dive',
   ];
 
+  static const List<String> projectDefenceTopics = [
+    'Architecture & Trade-offs',
+    'Database Schema & Scaling',
+    'API Contract & Security',
+    'Testing & Reliability Plan',
+    'Deployment & Observability',
+    'Full Repository Walkthrough',
+  ];
+
   static List<String> topicsForMode(InterviewMode mode) {
     return switch (mode) {
       InterviewMode.viva => vivaTopics,
+      InterviewMode.technical => technicalTopics,
       InterviewMode.placement => placementTopics,
+      InterviewMode.projectDefence => projectDefenceTopics,
     };
   }
 
@@ -231,6 +251,65 @@ abstract final class VoxoraSampleData {
       ],
     ),
   ];
+
+  static final ResumeProfile activeResume = ResumeProfile(
+    fileName: 'Alex_Rivera_Resume_2026.pdf',
+    status: ResumeStatus.ready,
+    updatedAt: DateTime(2026, 12, 18, 21, 15),
+    fileSizeKb: 284,
+    skillsDetected: 18,
+    projectsDetected: 4,
+    roleTarget: 'SDE-1 / Backend Intern',
+  );
+
+  static const List<ReadinessTrendPoint> readinessTrend = [
+    ReadinessTrendPoint(label: 'S1', score: 71, sessionId: 'VX-2019'),
+    ReadinessTrendPoint(label: 'S2', score: 74, sessionId: 'VX-2022'),
+    ReadinessTrendPoint(label: 'S3', score: 79, sessionId: 'VX-2026'),
+    ReadinessTrendPoint(label: 'S4', score: 76, sessionId: 'VX-2038'),
+    ReadinessTrendPoint(label: 'S5', score: 83, sessionId: 'VX-2035'),
+    ReadinessTrendPoint(label: 'S6', score: 91, sessionId: 'VX-2031'),
+    ReadinessTrendPoint(label: 'S7', score: 84, sessionId: 'VX-2041'),
+  ];
+
+  static const List<AppNotificationItem> notifications = [
+    AppNotificationItem(
+      id: 'n-1',
+      title: 'Feedback report ready',
+      body: 'Operating Systems viva (VX-2041) scored 84% with 2 follow-up notes.',
+      timeAgo: '2h ago',
+      unread: true,
+    ),
+    AppNotificationItem(
+      id: 'n-2',
+      title: 'Resume indexed',
+      body: '18 technical skills and 4 projects extracted for targeted questions.',
+      timeAgo: '2d ago',
+      unread: true,
+    ),
+    AppNotificationItem(
+      id: 'n-3',
+      title: 'Weekly milestone',
+      body: 'You completed 4h 35m of spoken mock practice this month.',
+      timeAgo: '4d ago',
+    ),
+  ];
+
+  static DashboardSnapshot buildDashboardSnapshot() {
+    return DashboardSnapshot(
+      candidateFirstName: 'Alex',
+      candidateFullName: 'Alex Rivera',
+      candidateInitials: 'AR',
+      totalInterviews: 12,
+      averageReadiness: 86,
+      totalPracticeDuration: const Duration(hours: 4, minutes: 35),
+      readinessDelta: 5,
+      recentSessions: sessions.take(3).toList(growable: false),
+      trendPoints: readinessTrend,
+      resume: activeResume,
+      notifications: notifications,
+    );
+  }
 
   /// Computes a lightweight sample readiness score from historical records.
   static int get averageScore {

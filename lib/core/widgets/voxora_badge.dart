@@ -5,7 +5,7 @@ import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
 
 /// Visual tone for [VoxoraBadge].
-enum VoxoraBadgeTone { neutral, accent }
+enum VoxoraBadgeTone { neutral, accent, success, warning, error }
 
 /// Compact status, mode, or telemetry pill built from canonical palette tokens.
 class VoxoraBadge extends StatelessWidget {
@@ -27,16 +27,25 @@ class VoxoraBadge extends StatelessWidget {
     final backgroundColor = switch (tone) {
       VoxoraBadgeTone.neutral => VoxoraColors.surface,
       VoxoraBadgeTone.accent => VoxoraColors.primarySubtle,
+      VoxoraBadgeTone.success => VoxoraColors.successSubtle,
+      VoxoraBadgeTone.warning => VoxoraColors.warningSubtle,
+      VoxoraBadgeTone.error => VoxoraColors.errorSubtle,
     };
 
     final borderColor = switch (tone) {
       VoxoraBadgeTone.neutral => VoxoraColors.border,
       VoxoraBadgeTone.accent => VoxoraColors.primaryBorder,
+      VoxoraBadgeTone.success => VoxoraColors.successBorder,
+      VoxoraBadgeTone.warning => VoxoraColors.warningBorder,
+      VoxoraBadgeTone.error => VoxoraColors.errorBorder,
     };
 
     final foregroundColor = switch (tone) {
       VoxoraBadgeTone.neutral => VoxoraColors.textSecondary,
       VoxoraBadgeTone.accent => VoxoraColors.primary,
+      VoxoraBadgeTone.success => VoxoraColors.success,
+      VoxoraBadgeTone.warning => VoxoraColors.warning,
+      VoxoraBadgeTone.error => VoxoraColors.error,
     };
 
     final textStyle = (mono
