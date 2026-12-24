@@ -5,23 +5,16 @@ import '../../../../core/theme/voxora_colors.dart';
 import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/theme/voxora_typography.dart';
 
-/// Minimal dark readiness trend chart rendered directly with [CustomPainter].
-///
-/// Follows Raycast-inspired restraint: hairline horizontal gridlines,
-/// solid coral stroke, subtle flat area tint, and tabular monospace labels.
+/// Scores as columns of dots from 0 to 100, with the latest session in red.
 class ReadinessTrendChart extends StatelessWidget {
   const ReadinessTrendChart({
     super.key,
     required this.points,
-    this.height = 152,
-    this.fullScale = false,
+    this.height = 188,
   });
 
   final List<ReadinessTrendPoint> points;
   final double height;
-
-  /// Plots 0–100 instead of the zoomed 60–100 range, so low scores stay legible.
-  final bool fullScale;
 
   @override
   Widget build(BuildContext context) {
@@ -41,32 +34,45 @@ class ReadinessTrendChart extends StatelessWidget {
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: CustomPaint(
-        painter: _ReadinessTrendPainter(points: points, fullScale: fullScale),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 900),
+        curve: Curves.easeOutCubic,
+        builder: (context, reveal, _) => CustomPaint(
+          painter: _ReadinessTrendPainter(points: points, reveal: reveal),
+        ),
       ),
     );
   }
 }
 
 class _ReadinessTrendPainter extends CustomPainter {
-  _ReadinessTrendPainter({required this.points, required this.fullScale});
+  _ReadinessTrendPainter({required this.points, required this.reveal});
 
   final List<ReadinessTrendPoint> points;
-  final bool fullScale;
+  final double reveal;
 
   static const double _leftInset = 32;
   static const double _rightInset = 10;
-  static const double _topInset = 12;
+  static const double _topInset = 20;
   static const double _bottomInset = 24;
 
-  List<int> get _yTicks => fullScale ? const [0, 50, 100] : const [60, 80, 100];
-  double get _minY => fullScale ? 0 : 55;
-  static const double _maxY = 102;
+  static const List<int> _yTicks = [0, 50, 100];
+  static const double _minY = 0;
+  static const double _maxY = 100;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final plotWidth = (size.width - _leftInset - _rightInset).clamp(1.0, double.infinity);
-    final plotHeight = (size.height - _topInset - _bottomInset).clamp(1.0, double.infinity);
+    final plotWidth = (size.width - _leftInset - _rightInset).clamp(
+      1.0,
+      double.infinity,
+    );
+    final plotHeight = (size.height - _topInset - _bottomInset).clamp(
+      1.0,
+      double.infinity,
+    );
     final plotBottom = _topInset + plotHeight;
 
     final gridPaint = Paint()
@@ -94,92 +100,71 @@ class _ReadinessTrendPainter extends CustomPainter {
 
       labelPainter.paint(
         canvas,
-        Offset(_leftInset - labelPainter.width - 8, y - labelPainter.height / 2),
+        Offset(
+          _leftInset - labelPainter.width - 8,
+          y - labelPainter.height / 2,
+        ),
       );
     }
 
-    // Compute pixel positions for each point.
-    final stepX = plotWidth / (points.length - 1);
-    final coords = <Offset>[];
-    for (var i = 0; i < points.length; i++) {
-      final clamped = points[i].score.clamp(_minY, _maxY);
-      final t = (clamped - _minY) / (_maxY - _minY);
-      final x = _leftInset + i * stepX;
-      final y = plotBottom - (t * plotHeight);
-      coords.add(Offset(x, y));
-    }
+    const pitch = 7.0;
+    final slot = plotWidth / points.length;
+    final dotsAcross = (slot * 0.5 / pitch).floor().clamp(2, 5);
+    final dotsUp = (plotHeight / pitch).floor();
+    final paint = Paint();
 
-    // Subtle flat coral fill under the line (no neon gradient).
-    final areaPath = Path()..moveTo(coords.first.dx, plotBottom);
-    for (final point in coords) {
-      areaPath.lineTo(point.dx, point.dy);
-    }
-    areaPath
-      ..lineTo(coords.last.dx, plotBottom)
-      ..close();
-
-    final areaPaint = Paint()
-      ..color = VoxoraColors.primary.withValues(alpha: 0.09)
-      ..style = PaintingStyle.fill;
-    canvas.drawPath(areaPath, areaPaint);
-
-    // Main line path.
-    final linePath = Path()..moveTo(coords.first.dx, coords.first.dy);
-    for (var i = 1; i < coords.length; i++) {
-      linePath.lineTo(coords[i].dx, coords[i].dy);
-    }
-
-    final linePaint = Paint()
-      ..color = VoxoraColors.primary
-      ..strokeWidth = 2
-      ..style = PaintingStyle.stroke
-      ..strokeJoin = StrokeJoin.round
-      ..strokeCap = StrokeCap.round;
-    canvas.drawPath(linePath, linePaint);
-
-    // Data markers and X-axis labels.
-    final dotFillPaint = Paint()..color = VoxoraColors.card;
-    final dotStrokePaint = Paint()
-      ..color = VoxoraColors.primary
-      ..strokeWidth = 1.75
-      ..style = PaintingStyle.stroke;
-    final activeDotFillPaint = Paint()..color = VoxoraColors.primary;
-    final activeRingPaint = Paint()
-      ..color = VoxoraColors.primary.withValues(alpha: 0.25)
-      ..style = PaintingStyle.fill;
-
-    for (var i = 0; i < coords.length; i++) {
-      final pt = coords[i];
-      final isLast = i == coords.length - 1;
-
-      if (isLast) {
-        canvas.drawCircle(pt, 7, activeRingPaint);
-        canvas.drawCircle(pt, 3.5, activeDotFillPaint);
-      } else {
-        canvas.drawCircle(pt, 3, dotFillPaint);
-        canvas.drawCircle(pt, 3, dotStrokePaint);
+    for (final (i, point) in points.indexed) {
+      final isLast = i == points.length - 1;
+      final center = _leftInset + slot * (i + 0.5);
+      final level =
+          (point.score.clamp(_minY, _maxY) - _minY) / (_maxY - _minY) * reveal;
+      final lit = (level * dotsUp).round();
+      for (var row = 0; row < dotsUp; row++) {
+        final isLit = row < lit;
+        paint.color = !isLit
+            ? VoxoraColors.dotOff
+            : isLast
+            ? VoxoraColors.primary
+            : VoxoraColors.textPrimary;
+        for (var column = 0; column < dotsAcross; column++) {
+          canvas.drawCircle(
+            Offset(
+              center + (column - (dotsAcross - 1) / 2) * pitch,
+              plotBottom - (row + 0.5) * pitch,
+            ),
+            isLit ? 2.5 : 1,
+            paint,
+          );
+        }
       }
 
-      final xPainter = TextPainter(
-        text: TextSpan(
-          text: points[i].label,
-          style: VoxoraTypography.monoSmall.copyWith(
-            fontSize: 10,
-            color: isLast ? VoxoraColors.textPrimary : VoxoraColors.textMuted,
+      void label(String text, double y, Color color) {
+        final painter = TextPainter(
+          text: TextSpan(
+            text: text,
+            style: VoxoraTypography.monoSmall.copyWith(
+              fontSize: 10,
+              color: color,
+            ),
           ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
+          textDirection: TextDirection.ltr,
+        )..layout();
+        final x = (center - painter.width / 2).clamp(
+          0.0,
+          size.width - painter.width,
+        );
+        painter.paint(canvas, Offset(x, y));
+      }
 
-      final rawX = pt.dx - xPainter.width / 2;
-      final clampedX = rawX.clamp(0.0, size.width - xPainter.width);
-      xPainter.paint(canvas, Offset(clampedX, plotBottom + VoxoraSpacing.xs));
+      final ink = isLast ? VoxoraColors.textPrimary : VoxoraColors.textMuted;
+      label('${point.score}', plotBottom - lit * pitch - 16, ink);
+      label(point.label, plotBottom + VoxoraSpacing.xs, ink);
     }
   }
 
   @override
   bool shouldRepaint(covariant _ReadinessTrendPainter oldDelegate) {
-    if (oldDelegate.fullScale != fullScale) return true;
+    if (oldDelegate.reveal != reveal) return true;
     if (oldDelegate.points.length != points.length) return true;
     for (var i = 0; i < points.length; i++) {
       if (oldDelegate.points[i].score != points[i].score ||

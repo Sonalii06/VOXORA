@@ -73,10 +73,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
   }
 
   Future<void> load() async {
-    state = state.copyWith(
-      phase: ResumeUploadPhase.loading,
-      clearError: true,
-    );
+    state = state.copyWith(phase: ResumeUploadPhase.loading, clearError: true);
     try {
       final repo = ref.read(resumeRepositoryProvider);
       final details = await repo.fetchActiveResume();
@@ -137,10 +134,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
             roleTarget: state.roleTarget,
             bytes: file.bytes,
           );
-      state = state.copyWith(
-        phase: ResumeUploadPhase.ready,
-        details: uploaded,
-      );
+      state = state.copyWith(phase: ResumeUploadPhase.ready, details: uploaded);
       ref.invalidate(dashboardOverviewProvider);
     } on ResumeException catch (error) {
       _fail(error.message);
@@ -188,7 +182,8 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
     } catch (_) {
       state = state.copyWith(
         phase: ResumeUploadPhase.error,
-        errorMessage: 'Resume parsing failed. Ensure it is a text-based PDF under 5 MB.',
+        errorMessage:
+            'Resume parsing failed. Ensure it is a text-based PDF under 5 MB.',
       );
     }
   }
@@ -213,8 +208,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
   void triggerSimulatedError() {
     state = state.copyWith(
       phase: ResumeUploadPhase.error,
-      errorMessage:
-          'Simulated parse error: encrypted or image-only PDFs cannot be indexed.',
+      errorMessage: 'Simulated parse error: encrypted or image-only PDFs cannot be indexed.',
     );
   }
 }

@@ -18,6 +18,8 @@ import '../application/live_interview_controller.dart';
 import 'widgets/answer_panel.dart';
 import 'widgets/interview_header.dart';
 import 'widgets/question_card.dart';
+import '../../../core/widgets/voxora_page.dart';
+import '../../../core/widgets/dots/dot_meters.dart';
 
 /// Screens 18 and 19 — Live Voice Interview, with optional pressure timer.
 class LiveInterviewScreen extends ConsumerStatefulWidget {
@@ -110,7 +112,7 @@ class _LiveInterviewScreenState extends ConsumerState<LiveInterviewScreen> {
       },
       child: Scaffold(
         backgroundColor: VoxoraColors.background,
-        body: SafeArea(
+        body: VoxoraPageBody(
           child: Column(
             children: [
               InterviewHeader(state: state, onClose: _confirmExit),
@@ -163,30 +165,42 @@ class _Turn extends StatelessWidget {
           constraints.maxWidth,
           maxContentWidth: 760,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            QuestionCard(
-              question: question,
-              isSpeaking: state.phase == InterviewPhase.asking,
-              hint: state.isHintVisible ? question.hint : null,
-              onShowHint:
-                  (state.progress?.configuration.allowHints ?? false) &&
-                      question.hint.isNotEmpty &&
-                      !state.isHintVisible
-                  ? controller.showHint
-                  : null,
-              onRepeat: state.phase == InterviewPhase.reviewing
-                  ? controller.repeatQuestion
-                  : null,
+        // Fills a phone screen so the controls sit within thumb reach.
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            minHeight: (constraints.maxHeight - VoxoraSpacing.md * 2).clamp(
+              0,
+              640,
             ),
-            const SizedBox(height: VoxoraSpacing.lg),
-            AnswerPanel(
-              key: ValueKey(question.id),
-              state: state,
-              controller: controller,
-            ),
-          ],
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              QuestionCard(
+                question: question,
+                isSpeaking: state.phase == InterviewPhase.asking,
+                hint: state.isHintVisible ? question.hint : null,
+                onShowHint:
+                    (state.progress?.configuration.allowHints ?? false) &&
+                        question.hint.isNotEmpty &&
+                        !state.isHintVisible
+                    ? controller.showHint
+                    : null,
+                onRepeat: state.phase == InterviewPhase.reviewing
+                    ? controller.repeatQuestion
+                    : null,
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: VoxoraSpacing.lg),
+                child: AnswerPanel(
+                  key: ValueKey(question.id),
+                  state: state,
+                  controller: controller,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -209,15 +223,13 @@ class _Working extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox.square(
-                dimension: 28,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  color: VoxoraColors.primary,
-                ),
+              const DotLoader(dot: 12),
+              const SizedBox(height: VoxoraSpacing.xl),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: VoxoraTypography.headlineMedium,
               ),
-              const SizedBox(height: VoxoraSpacing.lg),
-              Text(title, style: VoxoraTypography.titleMedium),
               if (message.isNotEmpty) ...[
                 const SizedBox(height: VoxoraSpacing.xs),
                 Text(

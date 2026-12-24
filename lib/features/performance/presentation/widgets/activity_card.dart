@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/state/performance_analytics.dart';
@@ -80,16 +82,24 @@ class _WeekBar extends StatelessWidget {
             ),
           ),
           const SizedBox(height: VoxoraSpacing.xxs),
-          Container(
-            width: 20,
-            height: barHeight < 2 ? 2 : barHeight,
-            decoration: BoxDecoration(
-              color: week.sessionCount == 0
-                  ? VoxoraColors.border
-                  : VoxoraColors.primary,
-              borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(VoxoraSpacing.radiusXs),
-              ),
+          // One block per session; quiet weeks keep a single unlit block.
+          SizedBox(
+            height: barHeight < 6 ? 6 : barHeight,
+            width: 26,
+            child: Column(
+              children: [
+                for (var i = 0; i < math.max(1, week.sessionCount); i++) ...[
+                  if (i > 0) const SizedBox(height: 3),
+                  Expanded(
+                    child: ColoredBox(
+                      color: week.sessionCount == 0
+                          ? VoxoraColors.dotOff
+                          : VoxoraColors.primary,
+                      child: const SizedBox.expand(),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(height: VoxoraSpacing.xs),

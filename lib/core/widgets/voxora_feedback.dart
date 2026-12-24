@@ -12,19 +12,25 @@ void showVoxoraMessage(BuildContext context, String message) {
     ..showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: VoxoraColors.card,
+        backgroundColor: VoxoraColors.textPrimary,
+        width: 420,
         shape: const RoundedRectangleBorder(
           borderRadius: VoxoraSpacing.borderRadiusSm,
-          side: BorderSide(
-            color: VoxoraColors.border,
-            width: VoxoraSpacing.borderWidth,
-          ),
         ),
-        content: Text(
-          message,
-          style: VoxoraTypography.bodyMedium.copyWith(
-            color: VoxoraColors.textPrimary,
-          ),
+        content: Row(
+          children: [
+            Container(width: 8, height: 8, color: VoxoraColors.primary),
+            const SizedBox(width: VoxoraSpacing.sm),
+            Expanded(
+              child: Text(
+                message,
+                style: VoxoraTypography.bodyMedium.copyWith(
+                  color: VoxoraColors.background,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

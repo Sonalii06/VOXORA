@@ -10,7 +10,6 @@ import '../../../core/services/interview_models.dart';
 import '../../../core/state/session_history_controller.dart';
 import '../../../core/theme/voxora_colors.dart';
 import '../../../core/theme/voxora_spacing.dart';
-import '../../../core/theme/voxora_typography.dart';
 import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_empty_state.dart';
 import '../../../core/widgets/voxora_notice.dart';
@@ -18,6 +17,7 @@ import '../../../core/widgets/voxora_skeleton_box.dart';
 import '../application/history_filter_controller.dart';
 import 'widgets/history_filter_bar.dart';
 import 'widgets/session_history_card.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 09 — Interview History.
 class HistoryScreen extends ConsumerStatefulWidget {
@@ -54,7 +54,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final sessionsAsync = ref.watch(filteredSessionsProvider);
 
     return ColoredBox(
-      color: VoxoraColors.background,
+      color: Colors.transparent,
       child: sessionsAsync.when(
         loading: () => const _HistoryLoadingState(),
         error: (error, _) => VoxoraEmptyState(
@@ -122,12 +122,11 @@ class _HistoryContent extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Text(
-                          'Interview history',
-                          style: VoxoraTypography.headlineMedium,
+                        VoxoraPageTitle(
+                          eyebrow: 'ARCHIVE',
+                          title: 'Interview history',
+                          subtitle: countLabel,
                         ),
-                        const SizedBox(height: VoxoraSpacing.xxs),
-                        Text(countLabel, style: VoxoraTypography.bodyMedium),
                         const SizedBox(height: VoxoraSpacing.lg),
                         if (isDemo) ...[
                           const VoxoraNotice(

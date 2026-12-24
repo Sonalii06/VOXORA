@@ -6,6 +6,7 @@ import '../../../../core/theme/voxora_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/voxora_card.dart';
 import '../../../../core/widgets/voxora_section_header.dart';
+import '../../../../core/widgets/dots/dot_meters.dart';
 
 /// One labelled average inside a [ScoreBreakdownCard].
 class ScoreBreakdownRow {
@@ -72,6 +73,7 @@ class _ScoreBar extends StatelessWidget {
           Row(
             children: [
               Expanded(
+                flex: 2,
                 child: Text(
                   row.label,
                   maxLines: 1,
@@ -83,27 +85,23 @@ class _ScoreBar extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: VoxoraSpacing.xs),
-              Text(
-                '${row.sessionCount} $sessions',
-                style: VoxoraTypography.bodySmall,
+              Flexible(
+                child: Text(
+                  '${row.sessionCount} $sessions',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: VoxoraTypography.bodySmall,
+                ),
               ),
               const SizedBox(width: VoxoraSpacing.sm),
               Text(
                 VoxoraFormatters.percent(row.score),
-                style: VoxoraTypography.monoMedium,
+                style: VoxoraTypography.monoDisplay.copyWith(fontSize: 22),
               ),
             ],
           ),
           const SizedBox(height: VoxoraSpacing.xs),
-          ExcludeSemantics(
-            child: LinearProgressIndicator(
-              value: (row.score / 100).clamp(0.0, 1.0),
-              minHeight: 4,
-              color: VoxoraColors.primary,
-              backgroundColor: VoxoraColors.border,
-              borderRadius: VoxoraSpacing.borderRadiusPill,
-            ),
-          ),
+          DotMeter(value: row.score / 100),
         ],
       ),
     );

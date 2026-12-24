@@ -98,8 +98,7 @@ abstract final class VoxoraSampleData {
           id: 't-1',
           speaker: TranscriptSpeaker.interviewer,
           timestamp: Duration(seconds: 0),
-          text:
-              'Explain the difference between a process and a thread, focusing on what is shared in memory.',
+          text: 'Explain the difference between a process and a thread, focusing on what is shared in memory.',
         ),
         TranscriptTurn(
           id: 't-2',
@@ -115,8 +114,7 @@ abstract final class VoxoraSampleData {
           id: 't-3',
           speaker: TranscriptSpeaker.interviewer,
           timestamp: Duration(seconds: 54),
-          text:
-              'Why is a context switch between threads generally cheaper than between processes?',
+          text: 'Why is a context switch between threads generally cheaper than between processes?',
         ),
         TranscriptTurn(
           id: 't-4',
@@ -154,17 +152,20 @@ abstract final class VoxoraSampleData {
         RubricCriterion(
           label: 'System Design Rigor',
           score: 74,
-          summary: 'Covered core components; missed cold-cache stampede handling.',
+          summary:
+              'Covered core components; missed cold-cache stampede handling.',
         ),
         RubricCriterion(
           label: 'Database Reasoning',
           score: 84,
-          summary: 'Clear explanation of isolation levels and index selectivity.',
+          summary:
+              'Clear explanation of isolation levels and index selectivity.',
         ),
         RubricCriterion(
           label: 'Clarity & Structure',
           score: 72,
-          summary: 'Occasionally circled back to earlier points mid-explanation.',
+          summary:
+              'Occasionally circled back to earlier points mid-explanation.',
         ),
         RubricCriterion(
           label: 'Vocal Pacing',
@@ -177,8 +178,7 @@ abstract final class VoxoraSampleData {
           id: 't-1',
           speaker: TranscriptSpeaker.interviewer,
           timestamp: Duration(seconds: 0),
-          text:
-              'How would you guarantee idempotency on a POST endpoint that initiates a charge?',
+          text: 'How would you guarantee idempotency on a POST endpoint that initiates a charge?',
         ),
         TranscriptTurn(
           id: 't-2',
@@ -220,7 +220,8 @@ abstract final class VoxoraSampleData {
         RubricCriterion(
           label: 'Reasoning Depth',
           score: 88,
-          summary: 'Used clear dependency graphs to justify decomposition choices.',
+          summary:
+              'Used clear dependency graphs to justify decomposition choices.',
         ),
         RubricCriterion(
           label: 'Clarity & Structure',
@@ -301,12 +302,14 @@ abstract final class VoxoraSampleData {
     ResumeProjectHighlight(
       title: 'CampusRide',
       stack: 'Flutter · PostgreSQL · WebSockets',
-      summary: 'Real-time student carpool matching app with route deviation alerts.',
+      summary:
+          'Real-time student carpool matching app with route deviation alerts.',
     ),
     ResumeProjectHighlight(
       title: 'DocuLint',
       stack: 'Python · OpenAPI · GitHub Actions',
-      summary: 'CLI linter catching breaking schema changes in CI pull requests.',
+      summary:
+          'CLI linter catching breaking schema changes in CI pull requests.',
     ),
     ResumeProjectHighlight(
       title: 'QuizForge',
@@ -319,7 +322,8 @@ abstract final class VoxoraSampleData {
     AppNotificationItem(
       id: 'n-1',
       title: 'Feedback report ready',
-      body: 'Operating Systems viva (VX-2041) scored 84% with 2 follow-up notes.',
+      body:
+          'Operating Systems viva (VX-2041) scored 84% with 2 follow-up notes.',
       timeAgo: '2h ago',
       unread: true,
       isSample: true,
@@ -335,9 +339,6 @@ abstract final class VoxoraSampleData {
   ];
 
   static DashboardSnapshot buildDashboardSnapshot({ResumeProfile? resume}) {
-    return DashboardSnapshot(
-      resume: resume,
-      notifications: notifications,
-    );
+    return DashboardSnapshot(resume: resume, notifications: notifications);
   }
 }

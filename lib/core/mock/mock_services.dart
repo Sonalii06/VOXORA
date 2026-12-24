@@ -155,10 +155,7 @@ final resumeRepositoryProvider = Provider<ResumeRepository>(
 
 /// Deterministic mock [ResumeRepository] backed by sample student data.
 class MockResumeRepository implements ResumeRepository {
-  MockResumeRepository({
-    this.initialDetails,
-    this.latency = Duration.zero,
-  });
+  MockResumeRepository({this.initialDetails, this.latency = Duration.zero});
 
   final ResumeDocumentDetails? initialDetails;
   final Duration latency;

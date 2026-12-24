@@ -17,6 +17,7 @@ import '../../../core/widgets/voxora_notice.dart';
 import '../../../core/widgets/voxora_skeleton_box.dart';
 import 'widgets/profile_details.dart';
 import 'widgets/profile_form.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 10 — User Profile.
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -65,7 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
         ],
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: profileAsync.when(
           loading: () => const _ProfileLoadingState(),
           error: (error, _) => VoxoraEmptyState(

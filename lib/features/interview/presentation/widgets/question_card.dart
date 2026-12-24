@@ -6,9 +6,8 @@ import '../../../../core/theme/voxora_colors.dart';
 import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/theme/voxora_typography.dart';
 import '../../../../core/widgets/voxora_badge.dart';
-import '../../../../core/widgets/voxora_card.dart';
 
-/// The interviewer's current question.
+/// The interviewer's current question, set large so it can be read at a glance.
 class QuestionCard extends StatelessWidget {
   const QuestionCard({
     super.key,
@@ -28,8 +27,19 @@ class QuestionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final visibleHint = hint;
-    return VoxoraCard(
-      borderColor: isSpeaking ? VoxoraColors.primaryBorder : null,
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 240),
+      decoration: BoxDecoration(
+        border: Border(
+          left: BorderSide(
+            color: isSpeaking
+                ? VoxoraColors.primary
+                : VoxoraColors.borderStrong,
+            width: 3,
+          ),
+        ),
+      ),
+      padding: const EdgeInsets.only(left: VoxoraSpacing.lg),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -45,9 +55,9 @@ class QuestionCard extends StatelessWidget {
             liveRegion: true,
             child: Text(
               question.text,
-              style: VoxoraTypography.titleLarge.copyWith(
-                height: 1.45,
-                fontWeight: FontWeight.w500,
+              style: VoxoraTypography.headlineMedium.copyWith(
+                height: 1.28,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

@@ -39,7 +39,7 @@ class VoxoraBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final backgroundColor = switch (tone) {
-      VoxoraBadgeTone.neutral => VoxoraColors.surface,
+      VoxoraBadgeTone.neutral => VoxoraColors.background,
       VoxoraBadgeTone.accent => VoxoraColors.primarySubtle,
       VoxoraBadgeTone.success => VoxoraColors.successSubtle,
       VoxoraBadgeTone.warning => VoxoraColors.warningSubtle,
@@ -62,10 +62,11 @@ class VoxoraBadge extends StatelessWidget {
       VoxoraBadgeTone.error => VoxoraColors.error,
     };
 
-    final textStyle = (mono
-            ? VoxoraTypography.monoSmall
-            : VoxoraTypography.labelSmall)
-        .copyWith(color: foregroundColor);
+    final textStyle = VoxoraTypography.monoSmall.copyWith(
+      color: foregroundColor,
+      fontWeight: mono ? FontWeight.w700 : FontWeight.w500,
+      letterSpacing: 0,
+    );
 
     return Container(
       padding: const EdgeInsets.symmetric(
@@ -74,7 +75,7 @@ class VoxoraBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: VoxoraSpacing.borderRadiusPill,
+        borderRadius: VoxoraSpacing.borderRadiusXs,
         border: Border.all(
           color: borderColor,
           width: VoxoraSpacing.borderWidth,
@@ -87,7 +88,14 @@ class VoxoraBadge extends StatelessWidget {
             Icon(icon, size: 12, color: foregroundColor),
             const SizedBox(width: VoxoraSpacing.xxs),
           ],
-          Text(label, style: textStyle),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textStyle,
+            ),
+          ),
         ],
       ),
     );

@@ -21,6 +21,8 @@ import '../../setup/application/repository_controller.dart';
 import '../../setup/application/resume_upload_controller.dart';
 import '../../setup/application/session_setup_controller.dart';
 import 'widgets/microphone_check.dart';
+import '../../../core/widgets/voxora_page.dart';
+import '../../../core/widgets/dots/dot_glyph.dart';
 
 /// Screen 17 — Interview Briefing and microphone readiness check.
 class BriefingScreen extends ConsumerWidget {
@@ -37,7 +39,7 @@ class BriefingScreen extends ConsumerWidget {
         leading: const VoxoraBackButton(),
         title: const Text('Ready check', style: VoxoraTypography.titleLarge),
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: LayoutBuilder(
           builder: (context, constraints) => ListView(
             padding: VoxoraBreakpoints.pageInsets(
@@ -87,7 +89,16 @@ class _SummaryCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(setup.topic, style: VoxoraTypography.headlineMedium),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(setup.topic, style: VoxoraTypography.displaySmall),
+              ),
+              const SizedBox(width: VoxoraSpacing.md),
+              DotGlyph(DotGlyphShape.forMode(setup.mode), pitch: 6),
+            ],
+          ),
           const SizedBox(height: VoxoraSpacing.xs),
           Text(
             '${setup.mode.title} · ${setup.difficulty.label} · '
@@ -147,7 +158,12 @@ class _ExpectationsCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('${index + 1}', style: VoxoraTypography.monoMedium),
+                  Text(
+                    '0${index + 1}',
+                    style: VoxoraTypography.monoMedium.copyWith(
+                      color: VoxoraColors.primary,
+                    ),
+                  ),
                   const SizedBox(width: VoxoraSpacing.sm),
                   Expanded(
                     child: Text(step, style: VoxoraTypography.bodyMedium),

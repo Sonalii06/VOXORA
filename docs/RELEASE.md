@@ -11,7 +11,8 @@ flutter build apk --release --dart-define-from-file=config/voxora.json
 The result is `build/app/outputs/flutter-apk/app-release.apk`. Without a
 release key it is signed with the debug key: fine for installing yourself, not
 accepted by Google Play. Each PC has its own debug key, so a build from another
-PC cannot update an installed one.
+PC cannot update an installed one; uninstall it first. GitHub builds behave the
+same way, every time.
 
 No Android tools? Push a `feature/` branch or open a pull request on GitHub.
 The **Build** workflow makes the APK and attaches it to the run as

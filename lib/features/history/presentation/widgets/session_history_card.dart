@@ -24,7 +24,7 @@ class SessionHistoryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return VoxoraCard(
-      padding: const EdgeInsets.all(VoxoraSpacing.sm),
+      padding: const EdgeInsets.all(VoxoraSpacing.md),
       onTap: onTap,
       child: LayoutBuilder(
         builder: (context, constraints) => Row(
@@ -35,10 +35,14 @@ class SessionHistoryCard extends StatelessWidget {
                   : _CompactDetails(session: session),
             ),
             const SizedBox(width: VoxoraSpacing.sm),
-            VoxoraBadge(
-              label: VoxoraFormatters.score(session.overallScore),
-              tone: VoxoraBadgeTone.forScore(session.overallScore),
-              mono: true,
+            Text(
+              VoxoraFormatters.score(session.overallScore),
+              style: VoxoraTypography.monoDisplay.copyWith(
+                fontSize: 28,
+                color: session.isScored
+                    ? VoxoraColors.textPrimary
+                    : VoxoraColors.textMuted,
+              ),
             ),
             const SizedBox(width: VoxoraSpacing.xxs),
             const Icon(
@@ -156,7 +160,7 @@ class _Topic extends StatelessWidget {
       topic,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: VoxoraTypography.titleMedium.copyWith(fontSize: 14),
+      style: VoxoraTypography.titleMedium.copyWith(fontSize: 16),
     );
   }
 }

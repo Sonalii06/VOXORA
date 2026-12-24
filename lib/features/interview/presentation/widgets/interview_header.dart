@@ -6,6 +6,7 @@ import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/theme/voxora_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../application/live_interview_controller.dart';
+import '../../../../core/widgets/dots/dot_meters.dart';
 
 /// Topic, clock, and question progress above a live interview.
 class InterviewHeader extends StatelessWidget {
@@ -24,8 +25,8 @@ class InterviewHeader extends StatelessWidget {
     final question = state.question;
     final total = configuration?.targetQuestions ?? 0;
 
-    return DecoratedBox(
-      decoration: const BoxDecoration(color: VoxoraColors.sidebar),
+    return ColoredBox(
+      color: VoxoraColors.background,
       child: Column(
         children: [
           Padding(
@@ -73,15 +74,12 @@ class InterviewHeader extends StatelessWidget {
               ],
             ),
           ),
-          ExcludeSemantics(
-            child: LinearProgressIndicator(
-              value: total == 0
-                  ? 0
-                  : (state.progress?.answers.length ?? 0) / total,
-              minHeight: 2,
-              color: VoxoraColors.primary,
-              backgroundColor: VoxoraColors.border,
-            ),
+          DotMeter(
+            height: 4,
+            segments: total == 0 ? null : total,
+            value: total == 0
+                ? 0
+                : (state.progress?.answers.length ?? 0) / total,
           ),
         ],
       ),

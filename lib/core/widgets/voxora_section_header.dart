@@ -20,14 +20,22 @@ class VoxoraSectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        ExcludeSemantics(
+          child: Container(
+            width: 7,
+            height: 7,
+            margin: const EdgeInsets.only(top: 9, right: VoxoraSpacing.sm),
+            color: VoxoraColors.primary,
+          ),
+        ),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(title, style: VoxoraTypography.titleMedium),
+              Text(title, style: VoxoraTypography.titleLarge),
               if (subtitle != null) ...[
                 const SizedBox(height: 2),
                 Text(

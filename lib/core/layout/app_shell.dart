@@ -17,15 +17,15 @@ import '../utils/formatters.dart';
 import '../widgets/voxora_avatar.dart';
 import '../widgets/voxora_badge.dart';
 import '../widgets/voxora_card.dart';
+import '../widgets/dots/dot_backdrop.dart';
 import '../widgets/voxora_empty_state.dart';
+import '../widgets/voxora_wordmark.dart';
+import 'voxora_breakpoints.dart';
 
-/// Mobile navigation shell adapting the `#1A1A1F` sidebar chrome into
-/// a touch-friendly Android header, drawer, and bottom navigation bar.
+/// Navigation around the main screens: a permanent sidebar on wide windows,
+/// and a header, drawer, and bottom bar on phones and tablets.
 class AppShell extends ConsumerWidget {
-  const AppShell({
-    super.key,
-    required this.navigationShell,
-  });
+  const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
 
@@ -93,10 +93,8 @@ class AppShell extends ConsumerWidget {
           width: VoxoraSpacing.borderWidth,
         ),
       ),
-      builder: (sheetContext) => _NotificationsSheet(
-        notifications: notifications,
-        enabled: enabled,
-      ),
+      builder: (sheetContext) =>
+          _NotificationsSheet(notifications: notifications, enabled: enabled),
     );
   }
 
@@ -123,23 +121,45 @@ class AppShell extends ConsumerWidget {
         : const [];
     final hasUnread = notifications.any((n) => n.unread);
 
-    return Scaffold(
+    final isWide =
+        MediaQuery.sizeOf(context).width >= VoxoraBreakpoints.sidebar;
+
+    Widget menu({required bool closesOnSelect}) => _NavigationMenu(
+      destinations: _destinations,
+      currentIndex: currentIndex,
+      fullName: fullName,
+      initials: initials,
+      subtitle: roleTarget,
+      onSelectDestination: (index) {
+        if (closesOnSelect) Navigator.of(context).pop();
+        _onDestinationSelected(index);
+      },
+      onOpenRoute: (route) {
+        if (closesOnSelect) Navigator.of(context).pop();
+        context.push(route);
+      },
+    );
+
+    final scaffold = Scaffold(
       backgroundColor: VoxoraColors.background,
       appBar: AppBar(
-        backgroundColor: VoxoraColors.sidebar,
-        titleSpacing: 0,
-        leading: Builder(
-          builder: (scaffoldContext) => IconButton(
-            onPressed: () => Scaffold.of(scaffoldContext).openDrawer(),
-            icon: const Icon(LucideIcons.menu, size: 20),
-            tooltip: 'Open navigation menu',
-          ),
-        ),
+        backgroundColor: VoxoraColors.background,
+        titleSpacing: isWide ? VoxoraSpacing.xl : 0,
+        automaticallyImplyLeading: false,
+        leading: isWide
+            ? null
+            : Builder(
+                builder: (scaffoldContext) => IconButton(
+                  onPressed: () => Scaffold.of(scaffoldContext).openDrawer(),
+                  icon: const Icon(LucideIcons.menu, size: 20),
+                  tooltip: 'Open navigation menu',
+                ),
+              ),
         title: Text(
           _destinations[currentIndex].label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: VoxoraTypography.titleLarge.copyWith(fontSize: 17),
+          style: VoxoraTypography.monoMedium.copyWith(fontSize: 14),
         ),
         actions: [
           IconButton(
@@ -192,30 +212,39 @@ class AppShell extends ConsumerWidget {
           ),
         ],
       ),
-      drawer: _VoxoraDrawer(
-        destinations: _destinations,
-        currentIndex: currentIndex,
-        fullName: fullName,
-        initials: initials,
-        subtitle: roleTarget,
-        onSelectDestination: (index) {
-          Navigator.of(context).pop();
-          _onDestinationSelected(index);
-        },
-        onOpenRoute: (route) {
-          Navigator.of(context).pop();
-          context.push(route);
-        },
-      ),
+      drawer: isWide
+          ? null
+          : Drawer(
+              width: 300,
+              backgroundColor: VoxoraColors.sidebar,
+              shape: const RoundedRectangleBorder(
+                side: BorderSide(color: VoxoraColors.border),
+              ),
+              child: menu(closesOnSelect: true),
+            ),
       body: SafeArea(
         top: false,
         bottom: false,
-        child: navigationShell,
+        child: DotBackdrop(glow: currentIndex == 0, child: navigationShell),
       ),
-      bottomNavigationBar: _VoxoraBottomNav(
-        destinations: _destinations,
-        currentIndex: currentIndex,
-        onSelected: _onDestinationSelected,
+      bottomNavigationBar: isWide
+          ? null
+          : _VoxoraBottomNav(
+              destinations: _destinations,
+              currentIndex: currentIndex,
+              onSelected: _onDestinationSelected,
+            ),
+    );
+
+    if (!isWide) return scaffold;
+    return Material(
+      color: VoxoraColors.sidebar,
+      child: Row(
+        children: [
+          SizedBox(width: 264, child: menu(closesOnSelect: false)),
+          const VerticalDivider(width: 1, color: VoxoraColors.border),
+          Expanded(child: scaffold),
+        ],
       ),
     );
   }
@@ -228,8 +257,9 @@ class _ShellDestination {
   final IconData icon;
 }
 
-class _VoxoraDrawer extends StatelessWidget {
-  const _VoxoraDrawer({
+/// Contents of the drawer and the desktop sidebar.
+class _NavigationMenu extends StatelessWidget {
+  const _NavigationMenu({
     required this.destinations,
     required this.currentIndex,
     required this.fullName,
@@ -249,177 +279,144 @@ class _VoxoraDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Drawer(
-      width: 280,
-      backgroundColor: VoxoraColors.sidebar,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.zero,
-        side: BorderSide(
-          color: VoxoraColors.border,
-          width: VoxoraSpacing.borderWidth,
-        ),
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                VoxoraSpacing.md,
-                VoxoraSpacing.lg,
-                VoxoraSpacing.md,
-                VoxoraSpacing.md,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+    return SafeArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              VoxoraSpacing.md,
+              VoxoraSpacing.lg,
+              VoxoraSpacing.md,
+              VoxoraSpacing.md,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const VoxoraWordmark(),
+                const SizedBox(height: VoxoraSpacing.xxs),
+                Text(
+                  AppConstants.tagline,
+                  style: VoxoraTypography.bodySmall.copyWith(
+                    color: VoxoraColors.textMuted,
+                  ),
+                ),
+                const SizedBox(height: VoxoraSpacing.md),
+                VoxoraCard(
+                  level: VoxoraSurfaceLevel.surface,
+                  padding: const EdgeInsets.all(VoxoraSpacing.sm),
+                  borderRadius: VoxoraSpacing.borderRadiusSm,
+                  onTap: () => onOpenRoute(AppRoutes.profile),
+                  child: Row(
                     children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: const BoxDecoration(
-                          color: VoxoraColors.primary,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: VoxoraSpacing.xs),
-                      const Text(
-                        AppConstants.appName,
-                        style: TextStyle(
-                          fontFamily: VoxoraTypography.uiFontFamily,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.4,
-                          color: VoxoraColors.textPrimary,
+                      VoxoraAvatar(initials: initials, size: 36),
+                      const SizedBox(width: VoxoraSpacing.sm),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              fullName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VoxoraTypography.titleMedium.copyWith(
+                                fontSize: 14,
+                              ),
+                            ),
+                            Text(
+                              subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: VoxoraTypography.bodySmall,
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: VoxoraSpacing.xxs),
-                  Text(
-                    AppConstants.tagline,
-                    style: VoxoraTypography.bodySmall.copyWith(
-                      color: VoxoraColors.textMuted,
-                    ),
-                  ),
-                  const SizedBox(height: VoxoraSpacing.md),
-                  VoxoraCard(
-                    level: VoxoraSurfaceLevel.surface,
-                    padding: const EdgeInsets.all(VoxoraSpacing.sm),
-                    borderRadius: VoxoraSpacing.borderRadiusSm,
-                    onTap: () => onOpenRoute(AppRoutes.profile),
-                    child: Row(
-                      children: [
-                        VoxoraAvatar(initials: initials, size: 36),
-                        const SizedBox(width: VoxoraSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                fullName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: VoxoraTypography.titleMedium.copyWith(
-                                  fontSize: 14,
-                                ),
-                              ),
-                              Text(
-                                subtitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: VoxoraTypography.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: VoxoraSpacing.sm,
-                  vertical: VoxoraSpacing.sm,
                 ),
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      VoxoraSpacing.xs,
-                      VoxoraSpacing.xxs,
-                      VoxoraSpacing.xs,
-                      VoxoraSpacing.xs,
-                    ),
-                    child: Text(
-                      'WORKSPACE',
-                      style: VoxoraTypography.monoSmall.copyWith(
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                  for (var i = 0; i < destinations.length; i++)
-                    _DrawerNavItem(
-                      label: destinations[i].label,
-                      icon: destinations[i].icon,
-                      selected: i == currentIndex,
-                      onTap: () => onSelectDestination(i),
-                    ),
-                  const SizedBox(height: VoxoraSpacing.md),
-                  const Divider(height: 1),
-                  const SizedBox(height: VoxoraSpacing.sm),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      VoxoraSpacing.xs,
-                      VoxoraSpacing.xxs,
-                      VoxoraSpacing.xs,
-                      VoxoraSpacing.xs,
-                    ),
-                    child: Text(
-                      'ACCOUNT',
-                      style: VoxoraTypography.monoSmall.copyWith(
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                  _DrawerNavItem(
-                    label: 'Profile',
-                    icon: LucideIcons.user,
-                    selected: false,
-                    onTap: () => onOpenRoute(AppRoutes.profile),
-                  ),
-                  _DrawerNavItem(
-                    label: 'Settings',
-                    icon: LucideIcons.settings,
-                    selected: false,
-                    onTap: () => onOpenRoute(AppRoutes.settings),
-                  ),
-                ],
-              ),
+              ],
             ),
-            const Divider(height: 1),
-            Padding(
+          ),
+          const Divider(height: 1),
+          Expanded(
+            child: ListView(
               padding: const EdgeInsets.symmetric(
-                horizontal: VoxoraSpacing.md,
+                horizontal: VoxoraSpacing.sm,
                 vertical: VoxoraSpacing.sm,
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text('Build', style: VoxoraTypography.labelSmall),
-                  Text(
-                    'v${AppConstants.version}',
-                    style: VoxoraTypography.monoSmall,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    VoxoraSpacing.xs,
+                    VoxoraSpacing.xxs,
+                    VoxoraSpacing.xs,
+                    VoxoraSpacing.xs,
                   ),
-                ],
-              ),
+                  child: Text(
+                    'WORKSPACE',
+                    style: VoxoraTypography.monoSmall.copyWith(
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                for (var i = 0; i < destinations.length; i++)
+                  _DrawerNavItem(
+                    label: destinations[i].label,
+                    icon: destinations[i].icon,
+                    selected: i == currentIndex,
+                    onTap: () => onSelectDestination(i),
+                  ),
+                const SizedBox(height: VoxoraSpacing.md),
+                const Divider(height: 1),
+                const SizedBox(height: VoxoraSpacing.sm),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    VoxoraSpacing.xs,
+                    VoxoraSpacing.xxs,
+                    VoxoraSpacing.xs,
+                    VoxoraSpacing.xs,
+                  ),
+                  child: Text(
+                    'ACCOUNT',
+                    style: VoxoraTypography.monoSmall.copyWith(
+                      letterSpacing: 0.8,
+                    ),
+                  ),
+                ),
+                _DrawerNavItem(
+                  label: 'Profile',
+                  icon: LucideIcons.user,
+                  selected: false,
+                  onTap: () => onOpenRoute(AppRoutes.profile),
+                ),
+                _DrawerNavItem(
+                  label: 'Settings',
+                  icon: LucideIcons.settings,
+                  selected: false,
+                  onTap: () => onOpenRoute(AppRoutes.settings),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: VoxoraSpacing.md,
+              vertical: VoxoraSpacing.sm,
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Build', style: VoxoraTypography.labelSmall),
+                Text(
+                  'v${AppConstants.version}',
+                  style: VoxoraTypography.monoSmall,
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -441,16 +438,16 @@ class _DrawerNavItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final foreground = selected
-        ? VoxoraColors.textPrimary
+        ? VoxoraColors.onPrimary
         : VoxoraColors.textSecondary;
     final iconColor = selected
-        ? VoxoraColors.primary
+        ? VoxoraColors.onPrimary
         : VoxoraColors.textMuted;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: VoxoraSpacing.xxs),
       child: Material(
-        color: selected ? VoxoraColors.card : Colors.transparent,
+        color: selected ? VoxoraColors.primary : Colors.transparent,
         borderRadius: VoxoraSpacing.borderRadiusSm,
         child: InkWell(
           onTap: onTap,
@@ -463,7 +460,7 @@ class _DrawerNavItem extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: VoxoraSpacing.borderRadiusSm,
               border: Border.all(
-                color: selected ? VoxoraColors.border : Colors.transparent,
+                color: Colors.transparent,
                 width: VoxoraSpacing.borderWidth,
               ),
             ),
@@ -487,7 +484,7 @@ class _DrawerNavItem extends StatelessWidget {
                     width: 6,
                     height: 6,
                     decoration: const BoxDecoration(
-                      color: VoxoraColors.primary,
+                      color: VoxoraColors.onPrimary,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -526,18 +523,37 @@ class _VoxoraBottomNav extends StatelessWidget {
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 64,
-          child: Row(
+          height: 68,
+          child: Stack(
             children: [
-              for (var i = 0; i < destinations.length; i++)
-                Expanded(
-                  child: _BottomNavItem(
-                    label: destinations[i].label,
-                    icon: destinations[i].icon,
-                    selected: i == currentIndex,
-                    onTap: () => onSelected(i),
-                  ),
+              // Slides to the current destination.
+              AnimatedAlign(
+                duration: MediaQuery.disableAnimationsOf(context)
+                    ? Duration.zero
+                    : const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                alignment: Alignment(
+                  -1 + 2 * currentIndex / (destinations.length - 1),
+                  -1,
                 ),
+                child: FractionallySizedBox(
+                  widthFactor: 1 / destinations.length,
+                  child: Container(height: 3, color: VoxoraColors.primary),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    Expanded(
+                      child: _BottomNavItem(
+                        label: destinations[i].label,
+                        icon: destinations[i].icon,
+                        selected: i == currentIndex,
+                        onTap: () => onSelected(i),
+                      ),
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -561,7 +577,7 @@ class _BottomNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? VoxoraColors.primary : VoxoraColors.textMuted;
+    final color = selected ? VoxoraColors.textPrimary : VoxoraColors.textMuted;
 
     return InkWell(
       onTap: onTap,
@@ -576,14 +592,18 @@ class _BottomNavItem extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, size: 20, color: color),
+              Icon(
+                icon,
+                size: 21,
+                color: selected ? VoxoraColors.primary : color,
+              ),
               const SizedBox(height: VoxoraSpacing.xxs),
               Text(
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: VoxoraTypography.labelSmall.copyWith(
-                  fontSize: 10.5,
+                  fontSize: 9.5,
                   color: color,
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                 ),
@@ -684,7 +704,8 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
                 child: VoxoraEmptyState(
                   icon: LucideIcons.searchX,
                   title: 'No matching results',
-                  message: 'Try another topic, mode, or session ID like VX-2041.',
+                  message:
+                      'Try another topic, mode, or session ID like VX-2041.',
                 ),
               )
             else
@@ -786,7 +807,8 @@ class _NotificationsSheet extends StatelessWidget {
                   ),
                 ),
                 VoxoraBadge(
-                  label: '${notifications.where((n) => n.unread).length} unread',
+                  label:
+                      '${notifications.where((n) => n.unread).length} unread',
                   tone: notifications.any((n) => n.unread)
                       ? VoxoraBadgeTone.accent
                       : VoxoraBadgeTone.neutral,
@@ -805,7 +827,8 @@ class _NotificationsSheet extends StatelessWidget {
               const VoxoraEmptyState(
                 icon: LucideIcons.bellOff,
                 title: 'All caught up',
-                message: 'New feedback reports and milestones will appear here.',
+                message:
+                    'New feedback reports and milestones will appear here.',
               )
             else
               for (var i = 0; i < notifications.length; i++) ...[
@@ -839,9 +862,8 @@ class _NotificationsSheet extends StatelessWidget {
                                 Expanded(
                                   child: Text(
                                     notifications[i].title,
-                                    style: VoxoraTypography.titleMedium.copyWith(
-                                      fontSize: 14,
-                                    ),
+                                    style: VoxoraTypography.titleMedium
+                                        .copyWith(fontSize: 14),
                                   ),
                                 ),
                                 if (notifications[i].isSample) ...[

@@ -6,6 +6,7 @@ import '../../../../core/theme/voxora_typography.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/voxora_badge.dart';
 import '../../../../core/widgets/voxora_card.dart';
+import '../../../../core/widgets/dots/dot_meters.dart';
 
 /// Topic, score, and recorded facts for one session.
 class SessionOverviewCard extends StatelessWidget {
@@ -19,25 +20,22 @@ class SessionOverviewCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  session.topic,
-                  style: VoxoraTypography.headlineMedium,
-                ),
-              ),
-              const SizedBox(width: VoxoraSpacing.sm),
-              Text(
+          Center(
+            child: DotDial(
+              value: session.isScored ? session.overallScore! / 100 : null,
+              size: 208,
+              child: Text(
                 VoxoraFormatters.score(session.overallScore),
                 semanticsLabel: session.isScored
                     ? 'Overall score ${session.overallScore} percent'
                     : 'Not scored',
-                style: VoxoraTypography.monoDisplay,
+                style: VoxoraTypography.monoDisplay.copyWith(fontSize: 64),
               ),
-            ],
+            ),
           ),
+          const SizedBox(height: VoxoraSpacing.xl),
+          Text(session.topic, style: VoxoraTypography.displaySmall),
+          const SizedBox(height: VoxoraSpacing.xs),
           const SizedBox(height: VoxoraSpacing.xs),
           Wrap(
             spacing: VoxoraSpacing.xs,

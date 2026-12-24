@@ -43,7 +43,9 @@ class FeedbackThemesCard extends StatelessWidget {
                   children: [
                     Icon(icon, size: 16, color: color),
                     const SizedBox(width: VoxoraSpacing.xs),
-                    Text(title, style: VoxoraTypography.titleMedium),
+                    Expanded(
+                      child: Text(title, style: VoxoraTypography.titleMedium),
+                    ),
                   ],
                 ),
                 const SizedBox(height: VoxoraSpacing.xs),

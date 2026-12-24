@@ -59,7 +59,6 @@ class ScoreTrendCard extends StatelessWidget {
                         '${session.overallScore}%',
                 ].join(', '),
                 child: ReadinessTrendChart(
-                  fullScale: shown.any((session) => session.overallScore! < 60),
                   points: [
                     for (final session in shown)
                       ReadinessTrendPoint(

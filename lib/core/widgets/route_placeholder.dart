@@ -37,10 +37,7 @@ class RoutePlaceholder extends StatelessWidget {
     );
 
     if (!showBackBar) {
-      return Container(
-        color: VoxoraColors.background,
-        child: content,
-      );
+      return Container(color: VoxoraColors.background, child: content);
     }
 
     return Scaffold(

@@ -28,10 +28,10 @@ class VoxoraAvatar extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: highlighted ? VoxoraColors.primarySubtle : VoxoraColors.card,
+        color: highlighted ? VoxoraColors.primary : VoxoraColors.background,
         shape: BoxShape.circle,
         border: Border.all(
-          color: highlighted ? VoxoraColors.primaryBorder : VoxoraColors.border,
+          color: highlighted ? VoxoraColors.primary : VoxoraColors.borderStrong,
           width: VoxoraSpacing.borderWidth,
         ),
       ),
@@ -47,7 +47,7 @@ class VoxoraAvatar extends StatelessWidget {
                 fontSize: size * 0.36,
                 fontWeight: FontWeight.w600,
                 color: highlighted
-                    ? VoxoraColors.primary
+                    ? VoxoraColors.onPrimary
                     : VoxoraColors.textPrimary,
               ),
             ),

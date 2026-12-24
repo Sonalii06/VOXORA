@@ -7,6 +7,9 @@ abstract final class VoxoraBreakpoints {
   static const double medium = 600;
   static const double expanded = 900;
 
+  /// Window width from which navigation becomes a permanent sidebar.
+  static const double sidebar = 1100;
+
   /// Page insets that keep content centered within [maxContentWidth].
   static EdgeInsets pageInsets(
     double availableWidth, {

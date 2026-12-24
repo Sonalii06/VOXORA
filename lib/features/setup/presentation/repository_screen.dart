@@ -19,6 +19,7 @@ import '../../../core/widgets/voxora_notice.dart';
 import '../../../core/widgets/voxora_section_header.dart';
 import '../../../core/widgets/voxora_skeleton_box.dart';
 import '../application/repository_controller.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 15 — GitHub repository connection and analysis.
 class RepositoryScreen extends ConsumerStatefulWidget {
@@ -82,7 +83,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
         leading: const VoxoraBackButton(),
         title: const Text('Repository', style: VoxoraTypography.titleLarge),
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: isDemo
             ? const VoxoraEmptyState(
                 icon: LucideIcons.gitBranch,

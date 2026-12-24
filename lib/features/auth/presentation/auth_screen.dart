@@ -128,7 +128,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(mode.title, style: VoxoraTypography.headlineMedium),
+              Text(mode.title, style: VoxoraTypography.displaySmall),
               const SizedBox(height: VoxoraSpacing.lg),
               if (error != null) ...[
                 VoxoraNotice(message: error, isError: true),

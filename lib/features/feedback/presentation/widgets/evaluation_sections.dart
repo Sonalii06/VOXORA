@@ -5,9 +5,9 @@ import '../../../../core/theme/voxora_colors.dart';
 import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/theme/voxora_typography.dart';
 import '../../../../core/utils/formatters.dart';
-import '../../../../core/widgets/voxora_badge.dart';
 import '../../../../core/widgets/voxora_card.dart';
 import '../../../../core/widgets/voxora_section_header.dart';
+import '../../../../core/widgets/dots/dot_meters.dart';
 
 /// Recorded rubric scores with the evaluator's reasoning.
 class RubricSection extends StatelessWidget {
@@ -29,12 +29,10 @@ class RubricSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      criterion.label,
-                      style: VoxoraTypography.titleMedium.copyWith(
-                        fontSize: 14,
-                      ),
-                    ),
+                    Text(criterion.label, style: VoxoraTypography.titleMedium),
+                    const SizedBox(height: VoxoraSpacing.xs),
+                    DotMeter(value: criterion.score / 100),
+                    const SizedBox(height: VoxoraSpacing.xs),
                     if (criterion.summary.isNotEmpty)
                       Text(
                         criterion.summary,
@@ -46,10 +44,9 @@ class RubricSection extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: VoxoraSpacing.sm),
-              VoxoraBadge(
-                label: VoxoraFormatters.percent(criterion.score),
-                tone: VoxoraBadgeTone.forScore(criterion.score),
-                mono: true,
+              Text(
+                VoxoraFormatters.percent(criterion.score),
+                style: VoxoraTypography.monoDisplay.copyWith(fontSize: 24),
               ),
             ],
           ),

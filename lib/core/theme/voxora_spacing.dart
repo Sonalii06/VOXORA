@@ -21,10 +21,10 @@ abstract final class VoxoraSpacing {
   /// Hairline border width for tonal card and divider separation.
   static const double borderWidth = 1;
 
-  /// Canonical corner radii from the VOXORA Master Design System.
-  static const double radiusXs = 4;
-  static const double radiusSm = 8;
-  static const double radiusMd = 12;
+  /// Near-square corners: roundness is reserved for dots and pills.
+  static const double radiusXs = 1;
+  static const double radiusSm = 3;
+  static const double radiusMd = 4;
   static const double radiusPill = 9999;
 
   static const EdgeInsets screenInsets = EdgeInsets.symmetric(

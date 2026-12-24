@@ -10,7 +10,6 @@ import '../../../core/state/performance_analytics.dart';
 import '../../../core/state/session_history_controller.dart';
 import '../../../core/theme/voxora_colors.dart';
 import '../../../core/theme/voxora_spacing.dart';
-import '../../../core/theme/voxora_typography.dart';
 import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_empty_state.dart';
 import '../../../core/widgets/voxora_notice.dart';
@@ -20,6 +19,7 @@ import 'widgets/activity_card.dart';
 import 'widgets/feedback_themes_card.dart';
 import 'widgets/performance_summary.dart';
 import 'widgets/score_breakdown_card.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 12 — Performance Analytics.
 class PerformanceScreen extends ConsumerWidget {
@@ -30,7 +30,7 @@ class PerformanceScreen extends ConsumerWidget {
     final analyticsAsync = ref.watch(performanceAnalyticsProvider);
 
     return ColoredBox(
-      color: VoxoraColors.background,
+      color: Colors.transparent,
       child: analyticsAsync.when(
         loading: () => const _PerformanceLoadingState(),
         error: (error, _) => VoxoraEmptyState(
@@ -132,14 +132,12 @@ class _PerformanceContent extends ConsumerWidget {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: VoxoraBreakpoints.pageInsets(constraints.maxWidth),
             children: [
-              const Text(
-                'Your progress',
-                style: VoxoraTypography.headlineMedium,
-              ),
-              const SizedBox(height: VoxoraSpacing.xxs),
-              Text(
-                'Based on $count scored ${count == 1 ? 'session' : 'sessions'}',
-                style: VoxoraTypography.bodyMedium,
+              VoxoraPageTitle(
+                eyebrow: 'SIGNAL',
+                title: 'Your progress',
+                subtitle:
+                    'Based on $count scored '
+                    '${count == 1 ? 'session' : 'sessions'}',
               ),
               const SizedBox(height: VoxoraSpacing.lg),
               if (isDemo) ...[
@@ -186,9 +184,9 @@ class _CardPair extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(child: left),
+        Expanded(flex: 7, child: left),
         const SizedBox(width: VoxoraSpacing.md),
-        Expanded(child: right),
+        Expanded(flex: 5, child: right),
       ],
     );
   }

@@ -70,7 +70,9 @@ class SupabaseAuthRepository implements AuthRepository {
     'email_exists' => 'An account with that email already exists. Log in.',
     'weak_password' => 'Choose a stronger password.',
     'same_password' => 'Choose a password you have not used before.',
-    'over_email_send_rate_limit' || 'over_request_rate_limit' =>
+    'over_email_send_rate_limit' =>
+      'VOXORA has sent all the emails it can for now. Try again in an hour.',
+    'over_request_rate_limit' =>
       'Too many attempts. Wait a few minutes and try again.',
     'email_address_invalid' => 'Enter a valid email address.',
     'signup_disabled' => 'New accounts are closed right now.',

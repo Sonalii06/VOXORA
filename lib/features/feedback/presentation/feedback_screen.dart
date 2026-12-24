@@ -21,6 +21,7 @@ import 'widgets/answer_review_section.dart';
 import 'widgets/evaluation_sections.dart';
 import 'widgets/not_scored_card.dart';
 import 'widgets/session_overview_card.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Feedback report for one recorded session.
 ///
@@ -76,7 +77,7 @@ class FeedbackScreen extends ConsumerWidget {
             ),
         ],
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: sessionAsync.when(
           loading: () => const _FeedbackLoadingState(),
           error: (error, _) => VoxoraEmptyState(

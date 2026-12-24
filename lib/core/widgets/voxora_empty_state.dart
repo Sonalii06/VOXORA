@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
+import 'dots/dot_wave.dart';
 
-/// Minimal reusable empty / placeholder view for unbuilt routes and empty lists.
+/// Empty, error, and confirmation view: the voice line gone quiet around an icon.
 class VoxoraEmptyState extends StatelessWidget {
   const VoxoraEmptyState({
     super.key,
@@ -21,43 +22,63 @@ class VoxoraEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(VoxoraSpacing.xl),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: VoxoraColors.surface,
-                borderRadius: VoxoraSpacing.borderRadiusMd,
-                border: Border.all(
-                  color: VoxoraColors.border,
-                  width: VoxoraSpacing.borderWidth,
+    final content = Padding(
+      padding: const EdgeInsets.all(VoxoraSpacing.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 240,
+            height: 72,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const DotWaveReveal(height: 56, amplitude: 0.5),
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: VoxoraColors.background,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: VoxoraColors.primary,
+                      width: VoxoraSpacing.borderWidth,
+                    ),
+                  ),
+                  child: Icon(icon, size: 22, color: VoxoraColors.textPrimary),
                 ),
-              ),
-              child: Icon(icon, size: 22, color: VoxoraColors.textSecondary),
+              ],
             ),
-            const SizedBox(height: VoxoraSpacing.md),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: VoxoraTypography.titleMedium,
-            ),
-            const SizedBox(height: VoxoraSpacing.xs),
-            Text(
+          ),
+          const SizedBox(height: VoxoraSpacing.md),
+          Text(
+            title,
+            textAlign: TextAlign.center,
+            style: VoxoraTypography.titleLarge,
+          ),
+          const SizedBox(height: VoxoraSpacing.xs),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 380),
+            child: Text(
               message,
               textAlign: TextAlign.center,
               style: VoxoraTypography.bodyMedium,
             ),
-            if (action != null) ...[
-              const SizedBox(height: VoxoraSpacing.lg),
-              action!,
-            ],
+          ),
+          if (action != null) ...[
+            const SizedBox(height: VoxoraSpacing.lg),
+            action!,
           ],
-        ),
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      // Scrolls only as a full page, when large text or a short window leaves
+      // no room. Inside a scrolling page the content just takes its height.
+      builder: (context, constraints) => Center(
+        child: constraints.hasBoundedHeight
+            ? SingleChildScrollView(child: content)
+            : content,
       ),
     );
   }

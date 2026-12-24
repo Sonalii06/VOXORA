@@ -24,6 +24,7 @@ import 'widgets/account_section.dart';
 import 'widgets/interview_defaults_section.dart';
 import 'widgets/settings_section.dart';
 import 'widgets/voice_check_tile.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 const double _maxContentWidth = 720;
 
@@ -41,7 +42,7 @@ class SettingsScreen extends ConsumerWidget {
         leading: const VoxoraBackButton(),
         title: const Text('Settings', style: VoxoraTypography.titleLarge),
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: settingsAsync.when(
           loading: () => const _SettingsLoadingState(),
           error: (error, _) => VoxoraEmptyState(

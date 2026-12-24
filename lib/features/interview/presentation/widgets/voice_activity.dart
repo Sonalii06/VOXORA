@@ -1,14 +1,15 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/voxora_colors.dart';
 import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/theme/voxora_typography.dart';
 import '../../application/live_interview_controller.dart';
+import '../../../../core/widgets/dots/dot_wave.dart';
 
-/// Shows whose turn it is. Bars move only while someone is meant to speak and
-/// stay still when reduced motion is on.
+/// Shows whose turn it is: red dots for VOXORA, white for the candidate.
+///
+/// The wave moves only while someone is meant to speak, and stays still when
+/// reduced motion is on.
 class VoiceActivity extends StatefulWidget {
   const VoiceActivity({super.key, required this.phase});
 
@@ -20,11 +21,9 @@ class VoiceActivity extends StatefulWidget {
 
 class _VoiceActivityState extends State<VoiceActivity>
     with SingleTickerProviderStateMixin {
-  static const int _barCount = 7;
-
   late final AnimationController _animation = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: const Duration(milliseconds: 3200),
   );
 
   bool get _isLive =>
@@ -61,7 +60,7 @@ class _VoiceActivityState extends State<VoiceActivity>
   Widget build(BuildContext context) {
     final (label, color) = switch (widget.phase) {
       InterviewPhase.asking => ('VOXORA is speaking', VoxoraColors.primary),
-      InterviewPhase.listening => ('Listening', VoxoraColors.success),
+      InterviewPhase.listening => ('Listening', VoxoraColors.textPrimary),
       InterviewPhase.reviewing => (
         'Check your answer',
         VoxoraColors.textSecondary,
@@ -76,26 +75,18 @@ class _VoiceActivityState extends State<VoiceActivity>
 
     return Column(
       children: [
-        ExcludeSemantics(
-          child: SizedBox(
-            height: 40,
-            child: AnimatedBuilder(
-              animation: _animation,
-              builder: (context, _) => Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  for (var i = 0; i < _barCount; i++)
-                    Container(
-                      width: 4,
-                      height: _barHeight(i),
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      decoration: BoxDecoration(
-                        color: color,
-                        borderRadius: VoxoraSpacing.borderRadiusPill,
-                      ),
-                    ),
-                ],
-              ),
+        TweenAnimationBuilder<double>(
+          tween: Tween(end: _isLive ? 1 : 0.06),
+          duration: const Duration(milliseconds: 420),
+          curve: Curves.easeOutCubic,
+          builder: (context, amplitude, _) => AnimatedBuilder(
+            animation: _animation,
+            builder: (context, _) => DotWave(
+              height: 136,
+              pitch: 9,
+              color: color,
+              phase: _animation.value,
+              amplitude: amplitude,
             ),
           ),
         ),
@@ -104,16 +95,10 @@ class _VoiceActivityState extends State<VoiceActivity>
           liveRegion: true,
           child: Text(
             label,
-            style: VoxoraTypography.labelMedium.copyWith(color: color),
+            style: VoxoraTypography.monoMedium.copyWith(color: color),
           ),
         ),
       ],
     );
-  }
-
-  double _barHeight(int index) {
-    if (!_isLive) return 6;
-    final angle = _animation.value * 2 * math.pi + index * 0.9;
-    return 14 + 12 * math.sin(angle).abs();
   }
 }

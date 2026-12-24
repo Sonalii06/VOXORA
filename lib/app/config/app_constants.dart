@@ -4,7 +4,7 @@ abstract final class AppConstants {
   static const String tagline = 'Speak. Think. Prove.';
 
   /// Keep in sync with `version` in `pubspec.yaml`.
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
 }
 
 abstract final class AppRoutes {

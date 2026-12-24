@@ -22,6 +22,12 @@ import '../../../core/widgets/voxora_section_header.dart';
 import '../../../core/widgets/voxora_skeleton_box.dart';
 import '../../../core/widgets/voxora_telemetry_tile.dart';
 import 'widgets/score_trend_card.dart';
+import '../../../core/layout/voxora_breakpoints.dart';
+import '../../../core/utils/clock.dart';
+import '../../../core/widgets/dots/dot_glyph.dart';
+import '../../../core/widgets/dots/dot_meters.dart';
+import '../../../core/widgets/dots/dot_wave.dart';
+import '../../../core/widgets/voxora_motion.dart';
 
 /// Screen 08 — Main Dashboard (Overview).
 class DashboardScreen extends ConsumerWidget {
@@ -33,7 +39,7 @@ class DashboardScreen extends ConsumerWidget {
     final analyticsAsync = ref.watch(performanceAnalyticsProvider);
 
     return ColoredBox(
-      color: VoxoraColors.background,
+      color: Colors.transparent,
       child: overviewAsync.when(
         loading: () => const _DashboardLoadingState(),
         error: (error, _) => _DashboardErrorState(
@@ -102,68 +108,138 @@ class _DashboardContent extends ConsumerWidget {
         !analytics.isEmpty &&
         ref.watch(sessionHistoryRepositoryProvider).isDemo;
 
-    return ListView(
-      padding: VoxoraSpacing.screenInsets,
-      children: [
-        _GreetingSection(firstName: profileFirstName ?? ''),
-        const SizedBox(height: VoxoraSpacing.xl),
-        if (unfinished != null) ...[
-          VoxoraCard(
-            borderColor: VoxoraColors.primaryBorder,
-            onTap: () =>
-                context.go(AppRoutes.resumeInterview(unfinished.id)),
-            child: Row(
-              children: [
-                Expanded(
-                  child: VoxoraSectionHeader(
-                    title: 'Continue your interview',
-                    subtitle:
-                        '${unfinished.topic} · '
-                        '${unfinished.questionsAnswered} of '
-                        '${unfinished.totalQuestions} answered',
-                  ),
-                ),
-                const Icon(
-                  LucideIcons.play,
-                  size: 18,
-                  color: VoxoraColors.primary,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: VoxoraSpacing.xl),
-        ],
-        if (showsSampleSessions) ...[
-          const VoxoraNotice(
+    final resumeInterview = unfinished == null
+        ? null
+        : _UnfinishedCard(session: unfinished);
+    final notice = showsSampleSessions
+        ? const VoxoraNotice(
             message:
                 'Scores and sessions below are sample data, not your own '
                 'interviews.',
-          ),
-          const SizedBox(height: VoxoraSpacing.sm),
-        ],
-        _StatsRow(analytics: analytics),
-        const SizedBox(height: VoxoraSpacing.xl),
-        const _QuickOptionsSection(),
-        const SizedBox(height: VoxoraSpacing.xl),
-        ScoreTrendCard(
-          title: 'Readiness trend',
-          sessions: analytics.sessions,
-          latestDelta: analytics.latestDelta,
-        ),
-        const SizedBox(height: VoxoraSpacing.xl),
-        _ResumeStatusCard(resume: snapshot.resume),
-        const SizedBox(height: VoxoraSpacing.xl),
-        _RecentSessionsSection(
-          sessions: analytics.sessions.reversed
-              .take(_recentSessionCount)
-              .toList(growable: false),
-        ),
-        const SizedBox(height: VoxoraSpacing.md),
-      ],
+          )
+        : null;
+    final greeting = _GreetingSection(firstName: profileFirstName ?? '');
+    final stats = _StatsRow(analytics: analytics);
+    final trend = ScoreTrendCard(
+      title: 'Readiness trend',
+      sessions: analytics.sessions,
+      latestDelta: analytics.latestDelta,
+    );
+    final resume = _ResumeStatusCard(resume: snapshot.resume);
+    final recent = _RecentSessionsSection(
+      sessions: analytics.sessions.reversed
+          .take(_recentSessionCount)
+          .toList(growable: false),
+    );
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < VoxoraBreakpoints.expanded) {
+          return ListView(
+            padding: VoxoraBreakpoints.pageInsets(
+              constraints.maxWidth,
+              maxContentWidth: 640,
+            ),
+            children: _spaced([
+              Reveal(child: greeting),
+              ?resumeInterview,
+              ?notice,
+              Reveal(order: 1, child: stats),
+              const Reveal(order: 2, child: _QuickOptionsSection()),
+              trend,
+              resume,
+              recent,
+            ]),
+          );
+        }
+        return ListView(
+          padding: VoxoraBreakpoints.pageInsets(
+            constraints.maxWidth,
+            maxContentWidth: 1240,
+          ).copyWith(top: VoxoraSpacing.xl),
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 7,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _spaced([
+                      Reveal(child: greeting),
+                      ?notice,
+                      Reveal(order: 1, child: stats),
+                      trend,
+                    ]),
+                  ),
+                ),
+                const SizedBox(width: VoxoraSpacing.xl),
+                Expanded(
+                  flex: 5,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _spaced([
+                      ?resumeInterview,
+                      const Reveal(order: 2, child: _QuickOptionsSection()),
+                      resume,
+                      recent,
+                    ]),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
+
+  static List<Widget> _spaced(List<Widget> sections) => [
+    for (final section in sections) ...[
+      section,
+      const SizedBox(height: VoxoraSpacing.xl),
+    ],
+  ];
 }
 
+class _UnfinishedCard extends StatelessWidget {
+  const _UnfinishedCard({required this.session});
+
+  final InterviewSessionRecord session;
+
+  @override
+  Widget build(BuildContext context) => VoxoraCard(
+    borderColor: VoxoraColors.primary,
+    onTap: () => context.go(AppRoutes.resumeInterview(session.id)),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: VoxoraSectionHeader(
+                title: 'Continue your interview',
+                subtitle:
+                    '${session.topic} · '
+                    '${session.questionsAnswered} of '
+                    '${session.totalQuestions} answered',
+              ),
+            ),
+            const Icon(LucideIcons.play, size: 20, color: VoxoraColors.primary),
+          ],
+        ),
+        const SizedBox(height: VoxoraSpacing.md),
+        DotMeter(
+          value: session.totalQuestions == 0
+              ? 0
+              : session.questionsAnswered / session.totalQuestions,
+          segments: session.totalQuestions,
+        ),
+      ],
+    ),
+  );
+}
+
+/// Poster-like opening panel: who you are, the voice line, and one action.
 class _GreetingSection extends StatelessWidget {
   const _GreetingSection({required this.firstName});
 
@@ -172,28 +248,49 @@ class _GreetingSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          firstName.isEmpty ? 'Good morning.' : 'Good morning, $firstName.',
-          style: VoxoraTypography.displaySmall,
+    final now = voxoraClock();
+    final greeting = switch (now.hour) {
+      < 12 => 'Good morning',
+      < 17 => 'Good afternoon',
+      _ => 'Good evening',
+    };
+    return CornerMarks(
+      child: Container(
+        decoration: BoxDecoration(
+          color: VoxoraColors.surface,
+          border: Border.all(color: VoxoraColors.border),
         ),
-        const SizedBox(height: VoxoraSpacing.xs),
-        Text(
-          'Ready to sharpen your interview skills?',
-          style: VoxoraTypography.bodyMedium.copyWith(fontSize: 15),
+        padding: const EdgeInsets.all(VoxoraSpacing.lg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              VoxoraFormatters.shortDate(now).toUpperCase(),
+              style: VoxoraTypography.eyebrow,
+            ),
+            const SizedBox(height: VoxoraSpacing.sm),
+            Text(
+              firstName.isEmpty ? '$greeting.' : '$greeting, $firstName.',
+              style: VoxoraTypography.displaySmall,
+            ),
+            const SizedBox(height: VoxoraSpacing.xs),
+            Text(
+              'Ready to sharpen your interview skills?',
+              style: VoxoraTypography.bodyMedium.copyWith(fontSize: 15),
+            ),
+            const SizedBox(height: VoxoraSpacing.md),
+            const DotWaveReveal(height: 104),
+            const SizedBox(height: VoxoraSpacing.lg),
+            VoxoraButton(
+              label: 'Start mock viva',
+              icon: LucideIcons.mic,
+              expand: true,
+              onPressed: () =>
+                  context.go(AppRoutes.setupWithMode(InterviewMode.viva.name)),
+            ),
+          ],
         ),
-        const SizedBox(height: VoxoraSpacing.md),
-        VoxoraButton(
-          label: 'Start mock viva',
-          icon: LucideIcons.mic,
-          expand: true,
-          onPressed: () => context.go(
-            AppRoutes.setupWithMode(InterviewMode.viva.name),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
@@ -207,33 +304,22 @@ class _StatsRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final average = analytics.averageScore;
 
-    return Row(
-      children: [
-        Expanded(
-          child: VoxoraTelemetryTile(
-            label: 'Interviews',
-            value: '${analytics.sessions.length}',
-            icon: LucideIcons.messageSquare,
-          ),
+    return VoxoraStatStrip(
+      tiles: [
+        VoxoraTelemetryTile(
+          label: 'Readiness',
+          value: average == null ? '–' : VoxoraFormatters.percent(average),
+          highlight: true,
         ),
-        const SizedBox(width: VoxoraSpacing.xs),
-        Expanded(
-          child: VoxoraTelemetryTile(
-            label: 'Readiness',
-            value: average == null ? '–' : VoxoraFormatters.percent(average),
-            icon: LucideIcons.gauge,
-            highlight: true,
-          ),
+        VoxoraTelemetryTile(
+          label: 'Interviews',
+          value: '${analytics.sessions.length}',
         ),
-        const SizedBox(width: VoxoraSpacing.xs),
-        Expanded(
-          child: VoxoraTelemetryTile(
-            label: 'Practice',
-            value: analytics.isEmpty
-                ? '–'
-                : VoxoraFormatters.durationLabel(analytics.totalPractice),
-            icon: LucideIcons.clock,
-          ),
+        VoxoraTelemetryTile(
+          label: 'Practice',
+          value: analytics.isEmpty
+              ? '–'
+              : VoxoraFormatters.durationLabel(analytics.totalPractice),
         ),
       ],
     );
@@ -243,27 +329,11 @@ class _StatsRow extends StatelessWidget {
 class _QuickOptionsSection extends StatelessWidget {
   const _QuickOptionsSection();
 
-  static const List<_QuickOption> _options = [
-    _QuickOption(
-      mode: InterviewMode.viva,
-      subtitle: 'Core CS & subject viva',
-      icon: LucideIcons.graduationCap,
-    ),
-    _QuickOption(
-      mode: InterviewMode.technical,
-      subtitle: 'DSA, systems & code',
-      icon: LucideIcons.code,
-    ),
-    _QuickOption(
-      mode: InterviewMode.placement,
-      subtitle: 'Role-specific & HR',
-      icon: LucideIcons.briefcase,
-    ),
-    _QuickOption(
-      mode: InterviewMode.projectDefence,
-      subtitle: 'Defend your codebase',
-      icon: LucideIcons.gitBranch,
-    ),
+  static const List<(InterviewMode, String)> _options = [
+    (InterviewMode.viva, 'Core CS & subject viva'),
+    (InterviewMode.technical, 'DSA, systems & code'),
+    (InterviewMode.placement, 'Role-specific & HR'),
+    (InterviewMode.projectDefence, 'Defend your codebase'),
   ];
 
   @override
@@ -280,9 +350,21 @@ class _QuickOptionsSection extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _QuickOptionCard(option: _options[0])),
+              Expanded(
+                child: _QuickOptionCard(
+                  index: 0,
+                  mode: _options[0].$1,
+                  subtitle: _options[0].$2,
+                ),
+              ),
               const SizedBox(width: VoxoraSpacing.xs),
-              Expanded(child: _QuickOptionCard(option: _options[1])),
+              Expanded(
+                child: _QuickOptionCard(
+                  index: 1,
+                  mode: _options[1].$1,
+                  subtitle: _options[1].$2,
+                ),
+              ),
             ],
           ),
         ),
@@ -291,9 +373,21 @@ class _QuickOptionsSection extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(child: _QuickOptionCard(option: _options[2])),
+              Expanded(
+                child: _QuickOptionCard(
+                  index: 2,
+                  mode: _options[2].$1,
+                  subtitle: _options[2].$2,
+                ),
+              ),
               const SizedBox(width: VoxoraSpacing.xs),
-              Expanded(child: _QuickOptionCard(option: _options[3])),
+              Expanded(
+                child: _QuickOptionCard(
+                  index: 3,
+                  mode: _options[3].$1,
+                  subtitle: _options[3].$2,
+                ),
+              ),
             ],
           ),
         ),
@@ -302,72 +396,64 @@ class _QuickOptionsSection extends StatelessWidget {
   }
 }
 
-class _QuickOption {
-  const _QuickOption({
+class _QuickOptionCard extends StatelessWidget {
+  const _QuickOptionCard({
+    required this.index,
     required this.mode,
     required this.subtitle,
-    required this.icon,
   });
 
+  final int index;
   final InterviewMode mode;
   final String subtitle;
-  final IconData icon;
-}
-
-class _QuickOptionCard extends StatelessWidget {
-  const _QuickOptionCard({required this.option});
-
-  final _QuickOption option;
 
   @override
   Widget build(BuildContext context) {
+    // The first format is the usual starting point, so it carries the color.
+    final isFeatured = index == 0;
+    final ink = isFeatured ? VoxoraColors.onPrimary : VoxoraColors.textPrimary;
     return VoxoraCard(
-      padding: const EdgeInsets.all(VoxoraSpacing.sm),
-      onTap: () => context.go(AppRoutes.setupWithMode(option.mode.name)),
+      fill: isFeatured ? VoxoraColors.primary : null,
+      borderColor: isFeatured ? VoxoraColors.primary : null,
+      onTap: () => context.go(AppRoutes.setupWithMode(mode.name)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: VoxoraColors.surface,
-                  borderRadius: VoxoraSpacing.borderRadiusSm,
-                  border: Border.all(
-                    color: VoxoraColors.border,
-                    width: VoxoraSpacing.borderWidth,
-                  ),
-                ),
-                child: Icon(
-                  option.icon,
-                  size: 16,
-                  color: VoxoraColors.textPrimary,
-                ),
+              DotGlyph(
+                DotGlyphShape.forMode(mode),
+                pitch: 5.5,
+                color: ink,
+                accent: isFeatured
+                    ? VoxoraColors.textPrimary
+                    : VoxoraColors.primary,
+                unlit: isFeatured ? VoxoraColors.primaryDeep : null,
               ),
               const Spacer(),
-              const Icon(
+              Icon(
                 LucideIcons.arrowUpRight,
-                size: 14,
-                color: VoxoraColors.textMuted,
+                size: 16,
+                color: isFeatured ? ink : VoxoraColors.textMuted,
               ),
             ],
           ),
-          const SizedBox(height: VoxoraSpacing.sm),
+          const SizedBox(height: VoxoraSpacing.xl),
           Text(
-            option.mode.title,
+            mode.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: VoxoraTypography.titleMedium.copyWith(fontSize: 13.5),
+            style: VoxoraTypography.titleMedium.copyWith(color: ink),
           ),
           const SizedBox(height: 2),
           Text(
-            option.subtitle,
-            maxLines: 1,
+            subtitle,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: VoxoraTypography.bodySmall,
+            style: VoxoraTypography.bodySmall.copyWith(
+              color: isFeatured ? ink : null,
+            ),
           ),
         ],
       ),
@@ -571,8 +657,7 @@ class _RecentSessionsSection extends StatelessWidget {
             child: VoxoraEmptyState(
               icon: LucideIcons.micOff,
               title: 'No sessions recorded',
-              message:
-                  'Run your first mock viva to unlock readiness scores and turn-by-turn feedback.',
+              message: 'Run your first mock viva to unlock readiness scores and turn-by-turn feedback.',
               action: VoxoraButton(
                 label: 'Start first session',
                 icon: LucideIcons.play,
@@ -637,10 +722,9 @@ class _RecentSessionCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: VoxoraSpacing.sm),
-          VoxoraBadge(
-            label: VoxoraFormatters.score(session.overallScore),
-            tone: VoxoraBadgeTone.forScore(session.overallScore),
-            mono: true,
+          Text(
+            VoxoraFormatters.score(session.overallScore),
+            style: VoxoraTypography.monoDisplay.copyWith(fontSize: 26),
           ),
           const SizedBox(width: VoxoraSpacing.xxs),
           const Icon(
@@ -662,19 +746,15 @@ class _DashboardLoadingState extends StatelessWidget {
     return ListView(
       padding: VoxoraSpacing.screenInsets,
       children: const [
-        VoxoraSkeletonBox(height: 30, widthFactor: 0.62),
-        SizedBox(height: VoxoraSpacing.xs),
-        VoxoraSkeletonBox(height: 16, widthFactor: 0.78),
-        SizedBox(height: VoxoraSpacing.md),
-        VoxoraSkeletonBox(height: 48),
+        VoxoraSkeletonBox(height: 320),
         SizedBox(height: VoxoraSpacing.xl),
         Row(
           children: [
-            Expanded(child: VoxoraSkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 78)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: VoxoraSkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 78)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: VoxoraSkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 78)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xl),
@@ -682,17 +762,17 @@ class _DashboardLoadingState extends StatelessWidget {
         SizedBox(height: VoxoraSpacing.sm),
         Row(
           children: [
-            Expanded(child: VoxoraSkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 148)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: VoxoraSkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 148)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xs),
         Row(
           children: [
-            Expanded(child: VoxoraSkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 148)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: VoxoraSkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 148)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xl),

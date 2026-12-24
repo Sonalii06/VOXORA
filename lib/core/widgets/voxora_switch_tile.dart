@@ -50,7 +50,7 @@ class VoxoraSwitchTile extends StatelessWidget {
                   ),
                   Text(
                     subtitle,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: VoxoraTypography.bodySmall,
                   ),
@@ -61,10 +61,10 @@ class VoxoraSwitchTile extends StatelessWidget {
             Switch(
               value: value,
               onChanged: onChanged,
-              activeThumbColor: VoxoraColors.primary,
-              activeTrackColor: VoxoraColors.primarySubtle,
+              activeThumbColor: VoxoraColors.onPrimary,
+              activeTrackColor: VoxoraColors.primary,
               inactiveThumbColor: VoxoraColors.textMuted,
-              inactiveTrackColor: VoxoraColors.card,
+              inactiveTrackColor: VoxoraColors.background,
             ),
           ],
         ),

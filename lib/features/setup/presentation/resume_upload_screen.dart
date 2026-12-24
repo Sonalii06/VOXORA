@@ -16,6 +16,7 @@ import '../../../core/widgets/voxora_empty_state.dart';
 import '../../../core/widgets/voxora_notice.dart';
 import '../../../core/widgets/voxora_section_header.dart';
 import '../application/resume_upload_controller.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 14 — Resume Upload & Parsed Context Review.
 class ResumeUploadScreen extends ConsumerStatefulWidget {
@@ -65,7 +66,7 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
         ),
         title: const Text('Resume Upload', style: VoxoraTypography.titleLarge),
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: switch (state.phase) {
           ResumeUploadPhase.loading => const _ResumeLoadingView(),
           ResumeUploadPhase.error => _ResumeErrorView(
@@ -286,7 +287,9 @@ class _ActiveResumeCard extends StatelessWidget {
                       profile.fileName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: VoxoraTypography.titleMedium.copyWith(fontSize: 14),
+                      style: VoxoraTypography.titleMedium.copyWith(
+                        fontSize: 14,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -353,9 +356,7 @@ class _UploadDropzoneCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return VoxoraCard(
       level: VoxoraSurfaceLevel.surface,
-      padding: EdgeInsets.all(
-        compact ? VoxoraSpacing.sm : VoxoraSpacing.lg,
-      ),
+      padding: EdgeInsets.all(compact ? VoxoraSpacing.sm : VoxoraSpacing.lg),
       child: Column(
         children: [
           Container(
@@ -406,13 +407,13 @@ class _UploadDropzoneCard extends StatelessWidget {
             onPressed: onUpload,
           ),
           if (isDemo) ...[
-          const SizedBox(height: VoxoraSpacing.xs),
-          VoxoraButton(
-            label: 'Simulate parse error',
-            icon: LucideIcons.triangleAlert,
-            variant: VoxoraButtonVariant.ghost,
-            onPressed: onSimulateError,
-          ),
+            const SizedBox(height: VoxoraSpacing.xs),
+            VoxoraButton(
+              label: 'Simulate parse error',
+              icon: LucideIcons.triangleAlert,
+              variant: VoxoraButtonVariant.ghost,
+              onPressed: onSimulateError,
+            ),
           ],
         ],
       ),
@@ -434,22 +435,22 @@ class _RolePresetChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VoxoraColors.primarySubtle : VoxoraColors.surface,
+      color: selected ? VoxoraColors.primary : VoxoraColors.background,
       borderRadius: VoxoraSpacing.borderRadiusPill,
       child: InkWell(
         onTap: onTap,
         borderRadius: VoxoraSpacing.borderRadiusPill,
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: VoxoraSpacing.sm,
-            vertical: VoxoraSpacing.xs,
+            horizontal: VoxoraSpacing.md,
+            vertical: 10,
           ),
           decoration: BoxDecoration(
             borderRadius: VoxoraSpacing.borderRadiusPill,
             border: Border.all(
               color: selected
-                  ? VoxoraColors.primaryBorder
-                  : VoxoraColors.border,
+                  ? VoxoraColors.primary
+                  : VoxoraColors.borderStrong,
               width: VoxoraSpacing.borderWidth,
             ),
           ),
@@ -457,8 +458,8 @@ class _RolePresetChip extends StatelessWidget {
             label,
             style: VoxoraTypography.labelMedium.copyWith(
               color: selected
-                  ? VoxoraColors.primary
-                  : VoxoraColors.textSecondary,
+                  ? VoxoraColors.onPrimary
+                  : VoxoraColors.textPrimary,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             ),
           ),
@@ -510,10 +511,7 @@ class _ProjectHighlightCard extends StatelessWidget {
 }
 
 class _ResumeUploadingView extends StatelessWidget {
-  const _ResumeUploadingView({
-    required this.progress,
-    required this.stage,
-  });
+  const _ResumeUploadingView({required this.progress, required this.stage});
 
   /// `null` when the remaining time is unknown.
   final double? progress;
@@ -555,12 +553,12 @@ class _ResumeUploadingView extends StatelessWidget {
               ),
               const SizedBox(height: VoxoraSpacing.xs),
               if (progress case final value?)
-              Text(
-                VoxoraFormatters.percent(value * 100),
-                style: VoxoraTypography.monoMedium.copyWith(
-                  color: VoxoraColors.primary,
+                Text(
+                  VoxoraFormatters.percent(value * 100),
+                  style: VoxoraTypography.monoMedium.copyWith(
+                    color: VoxoraColors.primary,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

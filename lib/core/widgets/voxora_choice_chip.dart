@@ -20,22 +20,22 @@ class VoxoraChoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? VoxoraColors.primarySubtle : VoxoraColors.surface,
+      color: selected ? VoxoraColors.primary : VoxoraColors.background,
       borderRadius: VoxoraSpacing.borderRadiusPill,
       child: InkWell(
         onTap: onTap,
         borderRadius: VoxoraSpacing.borderRadiusPill,
         child: Container(
           padding: const EdgeInsets.symmetric(
-            horizontal: VoxoraSpacing.sm,
-            vertical: VoxoraSpacing.xs,
+            horizontal: VoxoraSpacing.md,
+            vertical: 10,
           ),
           decoration: BoxDecoration(
             borderRadius: VoxoraSpacing.borderRadiusPill,
             border: Border.all(
               color: selected
-                  ? VoxoraColors.primaryBorder
-                  : VoxoraColors.border,
+                  ? VoxoraColors.primary
+                  : VoxoraColors.borderStrong,
               width: VoxoraSpacing.borderWidth,
             ),
           ),
@@ -43,9 +43,9 @@ class VoxoraChoiceChip extends StatelessWidget {
             label,
             style: VoxoraTypography.labelMedium.copyWith(
               color: selected
-                  ? VoxoraColors.primary
-                  : VoxoraColors.textSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ? VoxoraColors.onPrimary
+                  : VoxoraColors.textPrimary,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),
           ),
         ),

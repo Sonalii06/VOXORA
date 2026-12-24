@@ -13,6 +13,7 @@ import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_feedback.dart';
 import '../../settings/presentation/widgets/interview_defaults_section.dart';
 import '../application/session_setup_controller.dart';
+import '../../../core/widgets/voxora_page.dart';
 
 /// Screen 16 — Interview Preferences for the interview being set up.
 class PreferencesScreen extends ConsumerWidget {
@@ -59,7 +60,7 @@ class PreferencesScreen extends ConsumerWidget {
         leading: const VoxoraBackButton(),
         title: const Text('Preferences', style: VoxoraTypography.titleLarge),
       ),
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: LayoutBuilder(
           builder: (context, constraints) => ListView(
             padding: VoxoraBreakpoints.pageInsets(

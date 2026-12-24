@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/layout/voxora_breakpoints.dart';
 import '../../../../core/state/performance_analytics.dart';
-import '../../../../core/theme/voxora_spacing.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../../core/widgets/voxora_telemetry_tile.dart';
 
@@ -43,21 +42,9 @@ class PerformanceSummary extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final perRow = constraints.maxWidth >= VoxoraBreakpoints.medium ? 4 : 2;
-        return Column(
-          children: [
-            for (var start = 0; start < tiles.length; start += perRow) ...[
-              if (start > 0) const SizedBox(height: VoxoraSpacing.xs),
-              Row(
-                children: [
-                  for (var i = start; i < start + perRow; i++) ...[
-                    if (i > start) const SizedBox(width: VoxoraSpacing.xs),
-                    Expanded(child: tiles[i]),
-                  ],
-                ],
-              ),
-            ],
-          ],
+        return VoxoraStatStrip(
+          perRow: constraints.maxWidth >= VoxoraBreakpoints.medium ? 4 : 2,
+          tiles: tiles,
         );
       },
     );

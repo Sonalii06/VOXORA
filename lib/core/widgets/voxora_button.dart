@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
+import 'voxora_motion.dart';
 
 /// Supported visual variants for [VoxoraButton].
 enum VoxoraButtonVariant { primary, secondary, ghost }
@@ -27,90 +28,89 @@ class VoxoraButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null;
+    final isPrimary = variant == VoxoraButtonVariant.primary;
 
-    final (background, pressedBackground, foreground, border) = switch (variant) {
-      VoxoraButtonVariant.primary => (
-        enabled ? VoxoraColors.primary : VoxoraColors.card,
-        VoxoraColors.primaryHover,
-        enabled ? VoxoraColors.onPrimary : VoxoraColors.textMuted,
-        enabled ? VoxoraColors.primary : VoxoraColors.border,
-      ),
-      VoxoraButtonVariant.secondary => (
-        VoxoraColors.card,
-        VoxoraColors.surface,
-        enabled ? VoxoraColors.textPrimary : VoxoraColors.textMuted,
-        VoxoraColors.border,
-      ),
-      VoxoraButtonVariant.ghost => (
-        Colors.transparent,
-        VoxoraColors.surface,
-        enabled ? VoxoraColors.textSecondary : VoxoraColors.textMuted,
-        Colors.transparent,
-      ),
-    };
+    final foreground = !enabled
+        ? VoxoraColors.textMuted
+        : switch (variant) {
+            VoxoraButtonVariant.primary => VoxoraColors.onPrimary,
+            VoxoraButtonVariant.secondary => VoxoraColors.textPrimary,
+            VoxoraButtonVariant.ghost => VoxoraColors.textSecondary,
+          };
 
-    final content = Row(
-      mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        if (icon != null) ...[
-          Icon(icon, size: 18, color: foreground),
-          const SizedBox(width: VoxoraSpacing.xs),
-        ],
-        Flexible(
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: VoxoraTypography.labelLarge.copyWith(color: foreground),
+    Color background(Set<WidgetState> states) {
+      final isActive =
+          states.contains(WidgetState.pressed) ||
+          states.contains(WidgetState.hovered);
+      if (!enabled) {
+        return isPrimary ? VoxoraColors.card : Colors.transparent;
+      }
+      return switch (variant) {
+        VoxoraButtonVariant.primary =>
+          isActive ? VoxoraColors.primaryHover : VoxoraColors.primary,
+        VoxoraButtonVariant.secondary =>
+          isActive ? VoxoraColors.card : VoxoraColors.background,
+        VoxoraButtonVariant.ghost =>
+          isActive ? VoxoraColors.surface : Colors.transparent,
+      };
+    }
+
+    BorderSide border(Set<WidgetState> states) {
+      final color = states.contains(WidgetState.focused)
+          ? VoxoraColors.textPrimary
+          : variant == VoxoraButtonVariant.ghost || (isPrimary && enabled)
+          ? Colors.transparent
+          : states.contains(WidgetState.hovered)
+          ? VoxoraColors.textMuted
+          : VoxoraColors.borderStrong;
+      return BorderSide(color: color, width: VoxoraSpacing.borderWidth);
+    }
+
+    final button = PressScale(
+      enabled: enabled,
+      child: TextButton(
+        onPressed: onPressed,
+        style: ButtonStyle(
+          minimumSize: const WidgetStatePropertyAll(
+            Size(VoxoraSpacing.minTouchTarget, 52),
+          ),
+          padding: const WidgetStatePropertyAll(
+            EdgeInsets.symmetric(
+              horizontal: VoxoraSpacing.lg,
+              vertical: VoxoraSpacing.sm,
+            ),
+          ),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: VoxoraSpacing.borderRadiusSm),
+          ),
+          side: WidgetStateProperty.resolveWith(border),
+          backgroundColor: WidgetStateProperty.resolveWith(background),
+          foregroundColor: WidgetStatePropertyAll(foreground),
+          overlayColor: WidgetStatePropertyAll(
+            foreground.withValues(alpha: 0.08),
           ),
         ),
-      ],
-    );
-
-    final style = ButtonStyle(
-      elevation: const WidgetStatePropertyAll(0),
-      shadowColor: const WidgetStatePropertyAll(Colors.transparent),
-      surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-      minimumSize: const WidgetStatePropertyAll(
-        Size(VoxoraSpacing.minTouchTarget, VoxoraSpacing.minTouchTarget),
-      ),
-      padding: const WidgetStatePropertyAll(
-        EdgeInsets.symmetric(
-          horizontal: VoxoraSpacing.md,
-          vertical: VoxoraSpacing.sm,
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 18, color: foreground),
+              const SizedBox(width: VoxoraSpacing.xs),
+            ],
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: VoxoraTypography.labelLarge.copyWith(color: foreground),
+              ),
+            ),
+          ],
         ),
       ),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(
-          borderRadius: VoxoraSpacing.borderRadiusSm,
-          side: BorderSide(color: border, width: VoxoraSpacing.borderWidth),
-        ),
-      ),
-      backgroundColor: WidgetStateProperty.resolveWith((states) {
-        if (states.contains(WidgetState.pressed) ||
-            states.contains(WidgetState.hovered)) {
-          return pressedBackground;
-        }
-        return background;
-      }),
-      foregroundColor: WidgetStatePropertyAll(foreground),
-      overlayColor: WidgetStatePropertyAll(
-        variant == VoxoraButtonVariant.primary
-            ? VoxoraColors.primaryHover.withValues(alpha: 0.2)
-            : VoxoraColors.textPrimary.withValues(alpha: 0.06),
-      ),
     );
 
-    final button = TextButton(
-      onPressed: onPressed,
-      style: style,
-      child: content,
-    );
-
-    if (expand) {
-      return SizedBox(width: double.infinity, child: button);
-    }
-    return button;
+    return expand ? SizedBox(width: double.infinity, child: button) : button;
   }
 }

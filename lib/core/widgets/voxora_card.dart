@@ -2,24 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
+import 'voxora_motion.dart';
 
 /// Tonal elevation levels matching the canonical VOXORA surface hierarchy.
 enum VoxoraSurfaceLevel {
-  /// `#202026` secondary container surface.
+  /// Recessed panel for supporting content.
   surface,
 
-  /// `#282830` elevated card surface.
+  /// Raised panel for primary content.
   card,
 }
 
-/// Reusable bordered container implementing VOXORA's tonal layering principle.
-class VoxoraCard extends StatelessWidget {
+/// Hairline panel. Tappable panels brighten on hover and dip when pressed.
+class VoxoraCard extends StatefulWidget {
   const VoxoraCard({
     super.key,
     required this.child,
     this.padding = VoxoraSpacing.cardInsets,
     this.level = VoxoraSurfaceLevel.card,
     this.borderColor,
+    this.fill,
     this.borderRadius = VoxoraSpacing.borderRadiusMd,
     this.onTap,
   });
@@ -28,52 +30,66 @@ class VoxoraCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final VoxoraSurfaceLevel level;
   final Color? borderColor;
+
+  /// Overrides the [level] background, for one featured panel per screen.
+  final Color? fill;
   final BorderRadius borderRadius;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) {
-    final backgroundColor = switch (level) {
-      VoxoraSurfaceLevel.surface => VoxoraColors.surface,
-      VoxoraSurfaceLevel.card => VoxoraColors.card,
-    };
+  State<VoxoraCard> createState() => _VoxoraCardState();
+}
 
-    final decoration = BoxDecoration(
-      color: backgroundColor,
-      borderRadius: borderRadius,
-      border: Border.all(
-        color: borderColor ?? VoxoraColors.border,
-        width: VoxoraSpacing.borderWidth,
-      ),
+class _VoxoraCardState extends State<VoxoraCard> {
+  bool _isActive = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final onTap = widget.onTap;
+    final background =
+        widget.fill ??
+        switch (widget.level) {
+          VoxoraSurfaceLevel.surface => VoxoraColors.surface,
+          VoxoraSurfaceLevel.card => VoxoraColors.card,
+        };
+    final border = Border.all(
+      color: _isActive
+          ? VoxoraColors.primary
+          : widget.borderColor ?? VoxoraColors.border,
+      width: VoxoraSpacing.borderWidth,
     );
 
     if (onTap == null) {
       return Container(
-        decoration: decoration,
-        padding: padding,
-        child: child,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: widget.borderRadius,
+          border: border,
+        ),
+        padding: widget.padding,
+        child: widget.child,
       );
     }
 
-    return Material(
-      color: backgroundColor,
-      borderRadius: borderRadius,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: borderRadius,
-        splashColor: VoxoraColors.primary.withValues(alpha: 0.08),
-        highlightColor: VoxoraColors.primary.withValues(alpha: 0.04),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: borderRadius,
-            border: Border.all(
-              color: borderColor ?? VoxoraColors.border,
-              width: VoxoraSpacing.borderWidth,
+    return PressScale(
+      child: Material(
+        color: background,
+        borderRadius: widget.borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          onHover: (value) => setState(() => _isActive = value),
+          onFocusChange: (value) => setState(() => _isActive = value),
+          borderRadius: widget.borderRadius,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 140),
+            decoration: BoxDecoration(
+              borderRadius: widget.borderRadius,
+              border: border,
             ),
+            padding: widget.padding,
+            child: widget.child,
           ),
-          padding: padding,
-          child: child,
         ),
       ),
     );

@@ -71,11 +71,12 @@ abstract final class VoxoraTheme {
       ),
       inputDecorationTheme: const InputDecorationTheme(
         filled: true,
-        fillColor: VoxoraColors.surface,
+        fillColor: VoxoraColors.background,
         contentPadding: EdgeInsets.symmetric(
           horizontal: VoxoraSpacing.md,
-          vertical: VoxoraSpacing.sm,
+          vertical: VoxoraSpacing.md,
         ),
+        floatingLabelStyle: TextStyle(color: VoxoraColors.textPrimary),
         hintStyle: VoxoraTypography.bodyMedium,
         labelStyle: VoxoraTypography.labelMedium,
         border: OutlineInputBorder(
@@ -88,16 +89,13 @@ abstract final class VoxoraTheme {
         enabledBorder: OutlineInputBorder(
           borderRadius: VoxoraSpacing.borderRadiusSm,
           borderSide: BorderSide(
-            color: VoxoraColors.border,
+            color: VoxoraColors.borderStrong,
             width: VoxoraSpacing.borderWidth,
           ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: VoxoraSpacing.borderRadiusSm,
-          borderSide: BorderSide(
-            color: VoxoraColors.primary,
-            width: VoxoraSpacing.borderWidth,
-          ),
+          borderSide: BorderSide(color: VoxoraColors.primary, width: 1.5),
         ),
       ),
       pageTransitionsTheme: reduceMotion
@@ -107,9 +105,68 @@ abstract final class VoxoraTheme {
                   platform: const _InstantPageTransitionsBuilder(),
               },
             )
-          : const PageTransitionsTheme(),
+          : PageTransitionsTheme(
+              builders: {
+                for (final platform in TargetPlatform.values)
+                  platform: const _LiftPageTransitionsBuilder(),
+              },
+            ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: VoxoraColors.primary,
+        linearTrackColor: VoxoraColors.dotOff,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: VoxoraColors.textPrimary,
+          textStyle: VoxoraTypography.labelLarge,
+          shape: const RoundedRectangleBorder(
+            borderRadius: VoxoraSpacing.borderRadiusSm,
+          ),
+        ),
+      ),
+      tooltipTheme: const TooltipThemeData(
+        decoration: BoxDecoration(
+          color: VoxoraColors.textPrimary,
+          borderRadius: VoxoraSpacing.borderRadiusXs,
+        ),
+        textStyle: TextStyle(
+          fontFamily: VoxoraTypography.monoFontFamily,
+          fontSize: 11,
+          color: VoxoraColors.background,
+        ),
+      ),
       splashColor: VoxoraColors.primary.withValues(alpha: 0.08),
       highlightColor: VoxoraColors.primary.withValues(alpha: 0.05),
+    );
+  }
+}
+
+/// Incoming pages rise slightly while fading in.
+class _LiftPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _LiftPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(
+        position: Tween(
+          begin: const Offset(0, 0.03),
+          end: Offset.zero,
+        ).animate(curved),
+        child: child,
+      ),
     );
   }
 }

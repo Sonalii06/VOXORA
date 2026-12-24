@@ -8,10 +8,10 @@ import '../../../core/services/profile_repository.dart';
 import '../../../core/state/user_profile_controller.dart';
 import '../../../core/theme/voxora_colors.dart';
 import '../../../core/theme/voxora_spacing.dart';
-import '../../../core/theme/voxora_typography.dart';
-import '../../auth/presentation/widgets/auth_layout.dart';
 import '../../profile/presentation/widgets/profile_form.dart';
 import '../application/onboarding_controller.dart';
+import '../../../core/widgets/voxora_page.dart';
+import '../../../core/widgets/voxora_wordmark.dart';
 
 /// Screen 06 — Student Profile Setup, continuing to resume upload (07).
 class OnboardingScreen extends ConsumerWidget {
@@ -34,7 +34,7 @@ class OnboardingScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: VoxoraColors.background,
-      body: SafeArea(
+      body: VoxoraPageBody(
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             padding: VoxoraBreakpoints.pageInsets(
@@ -46,14 +46,11 @@ class OnboardingScreen extends ConsumerWidget {
               children: [
                 const VoxoraWordmark(),
                 const SizedBox(height: VoxoraSpacing.xl),
-                const Text(
-                  "Let's get to know you",
-                  style: VoxoraTypography.headlineMedium,
-                ),
-                const SizedBox(height: VoxoraSpacing.xxs),
-                const Text(
-                  'Only your name is needed. You can change this any time.',
-                  style: VoxoraTypography.bodyMedium,
+                const VoxoraPageTitle(
+                  eyebrow: '01 / 02  YOU',
+                  title: "Let's get to know you",
+                  subtitle:
+                      'Only your name is needed. You can change this any time.',
                 ),
                 const SizedBox(height: VoxoraSpacing.lg),
                 ProfileForm(
