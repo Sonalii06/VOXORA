@@ -1,0 +1,5 @@
+project_id = "voxora"
+
+[functions.voxora]
+# The function verifies the caller itself with auth.getUser().
+verify_jwt = false

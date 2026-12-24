@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/mock/sample_data.dart';
+import '../../../core/mock/mock_services.dart';
 import '../../../core/services/resume_repository.dart';
 import '../../../core/theme/voxora_colors.dart';
 import '../../../core/theme/voxora_spacing.dart';
@@ -12,6 +13,7 @@ import '../../../core/widgets/voxora_badge.dart';
 import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_card.dart';
 import '../../../core/widgets/voxora_empty_state.dart';
+import '../../../core/widgets/voxora_notice.dart';
 import '../../../core/widgets/voxora_section_header.dart';
 import '../application/resume_upload_controller.dart';
 
@@ -44,6 +46,9 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(resumeUploadProvider);
     final controller = ref.read(resumeUploadProvider.notifier);
+    final isDemo = ref.watch(resumeRepositoryProvider).isDemo;
+    void upload() =>
+        isDemo ? controller.simulateUpload() : controller.pickAndUpload();
 
     if (state.phase == ResumeUploadPhase.ready ||
         state.phase == ResumeUploadPhase.empty) {
@@ -67,10 +72,10 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
             message:
                 state.errorMessage ?? 'Something went wrong while parsing.',
             onRetry: controller.load,
-            onUploadNew: () => controller.simulateUpload(),
+            onUploadNew: upload,
           ),
           ResumeUploadPhase.uploading => _ResumeUploadingView(
-            progress: state.uploadProgress,
+            progress: isDemo ? state.uploadProgress : null,
             stage: state.uploadStage,
           ),
           ResumeUploadPhase.empty || ResumeUploadPhase.ready => ListView(
@@ -87,10 +92,18 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
               ),
               const SizedBox(height: VoxoraSpacing.lg),
 
+              if (state.details?.profile.isSample ?? false) ...[
+                const VoxoraNotice(
+                  message:
+                      'This is a sample resume, not yours. Upload is simulated, '
+                      'so none of your files are read.',
+                ),
+                const SizedBox(height: VoxoraSpacing.md),
+              ],
               if (state.details != null) ...[
                 _ActiveResumeCard(
                   details: state.details!,
-                  onReplace: () => controller.simulateUpload(),
+                  onReplace: upload,
                   onRemove: controller.remove,
                 ),
                 const SizedBox(height: VoxoraSpacing.lg),
@@ -98,7 +111,8 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
 
               _UploadDropzoneCard(
                 compact: state.details != null,
-                onUpload: () => controller.simulateUpload(),
+                isDemo: isDemo,
+                onUpload: upload,
                 onSimulateError: controller.triggerSimulatedError,
               ),
               const SizedBox(height: VoxoraSpacing.xl),
@@ -139,7 +153,9 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
                 const SizedBox(height: VoxoraSpacing.xl),
                 VoxoraSectionHeader(
                   title: 'Detected skills',
-                  subtitle: 'Indexed from your latest document',
+                  subtitle: state.details!.profile.isSample
+                      ? 'From the sample resume'
+                      : 'Indexed from your latest document',
                   trailing: VoxoraBadge(
                     label: '${state.details!.skills.length}',
                     tone: VoxoraBadgeTone.accent,
@@ -162,7 +178,9 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
                 const SizedBox(height: VoxoraSpacing.xl),
                 VoxoraSectionHeader(
                   title: 'Detected projects',
-                  subtitle: 'Used for architecture & trade-off follow-ups',
+                  subtitle: state.details!.profile.isSample
+                      ? 'From the sample resume'
+                      : 'Used for architecture & trade-off follow-ups',
                   trailing: VoxoraBadge(
                     label: '${state.details!.projects.length}',
                     mono: true,
@@ -192,9 +210,12 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
                       backgroundColor: VoxoraColors.card,
                       behavior: SnackBarBehavior.floating,
                       content: Text(
-                        state.details != null
-                            ? 'Resume context saved for upcoming interviews.'
-                            : 'Continuing without resume context.',
+                        switch (state.details?.profile.isSample) {
+                          null => 'Continuing without resume context.',
+                          true => 'Sample resume kept for demo interviews.',
+                          false =>
+                            'Resume context saved for upcoming interviews.',
+                        },
                         style: VoxoraTypography.bodyMedium.copyWith(
                           color: VoxoraColors.textPrimary,
                         ),
@@ -229,7 +250,7 @@ class _ActiveResumeCard extends StatelessWidget {
     final profile = details.profile;
     return VoxoraCard(
       padding: const EdgeInsets.all(VoxoraSpacing.md),
-      borderColor: VoxoraColors.successBorder,
+      borderColor: profile.isSample ? null : VoxoraColors.successBorder,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -246,10 +267,14 @@ class _ActiveResumeCard extends StatelessWidget {
                     width: VoxoraSpacing.borderWidth,
                   ),
                 ),
-                child: const Icon(
-                  LucideIcons.fileCheck,
+                child: Icon(
+                  profile.isSample
+                      ? LucideIcons.fileText
+                      : LucideIcons.fileCheck,
                   size: 18,
-                  color: VoxoraColors.success,
+                  color: profile.isSample
+                      ? VoxoraColors.textSecondary
+                      : VoxoraColors.success,
                 ),
               ),
               const SizedBox(width: VoxoraSpacing.sm),
@@ -273,9 +298,11 @@ class _ActiveResumeCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: VoxoraSpacing.xs),
-              const VoxoraBadge(
-                label: 'Ready',
-                tone: VoxoraBadgeTone.success,
+              VoxoraBadge(
+                label: profile.isSample ? 'Sample' : 'Ready',
+                tone: profile.isSample
+                    ? VoxoraBadgeTone.neutral
+                    : VoxoraBadgeTone.success,
               ),
             ],
           ),
@@ -312,11 +339,13 @@ class _ActiveResumeCard extends StatelessWidget {
 class _UploadDropzoneCard extends StatelessWidget {
   const _UploadDropzoneCard({
     required this.compact,
+    required this.isDemo,
     required this.onUpload,
     required this.onSimulateError,
   });
 
   final bool compact;
+  final bool isDemo;
   final VoidCallback onUpload;
   final VoidCallback onSimulateError;
 
@@ -348,19 +377,27 @@ class _UploadDropzoneCard extends StatelessWidget {
           ),
           const SizedBox(height: VoxoraSpacing.sm),
           Text(
-            compact ? 'Upload a newer version' : 'Upload PDF or DOCX resume',
+            compact
+                ? 'Upload a newer version'
+                : isDemo
+                ? 'Upload PDF or DOCX resume'
+                : 'Upload your resume as a PDF',
             textAlign: TextAlign.center,
             style: VoxoraTypography.titleMedium.copyWith(fontSize: 14.5),
           ),
           const SizedBox(height: VoxoraSpacing.xxs),
           Text(
-            'Max 5 MB · Simulated local parsing',
+            isDemo ? 'Max 5 MB · Simulated local parsing' : 'PDF, up to 5 MB',
             textAlign: TextAlign.center,
             style: VoxoraTypography.monoSmall,
           ),
           const SizedBox(height: VoxoraSpacing.md),
           VoxoraButton(
-            label: compact ? 'Upload new PDF' : 'Select PDF (Simulated)',
+            label: isDemo
+                ? (compact
+                      ? 'Upload new PDF (Simulated)'
+                      : 'Select PDF (Simulated)')
+                : 'Choose PDF',
             icon: LucideIcons.filePlus,
             variant: compact
                 ? VoxoraButtonVariant.secondary
@@ -368,6 +405,7 @@ class _UploadDropzoneCard extends StatelessWidget {
             expand: true,
             onPressed: onUpload,
           ),
+          if (isDemo) ...[
           const SizedBox(height: VoxoraSpacing.xs),
           VoxoraButton(
             label: 'Simulate parse error',
@@ -375,6 +413,7 @@ class _UploadDropzoneCard extends StatelessWidget {
             variant: VoxoraButtonVariant.ghost,
             onPressed: onSimulateError,
           ),
+          ],
         ],
       ),
     );
@@ -476,7 +515,8 @@ class _ResumeUploadingView extends StatelessWidget {
     required this.stage,
   });
 
-  final double progress;
+  /// `null` when the remaining time is unknown.
+  final double? progress;
   final String stage;
 
   @override
@@ -514,8 +554,9 @@ class _ResumeUploadingView extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: VoxoraSpacing.xs),
+              if (progress case final value?)
               Text(
-                VoxoraFormatters.percent(progress * 100),
+                VoxoraFormatters.percent(value * 100),
                 style: VoxoraTypography.monoMedium.copyWith(
                   color: VoxoraColors.primary,
                 ),

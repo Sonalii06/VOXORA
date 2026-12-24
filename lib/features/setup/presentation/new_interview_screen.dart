@@ -13,7 +13,11 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/voxora_badge.dart';
 import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_card.dart';
+import '../../../core/widgets/voxora_choice_chip.dart';
 import '../../../core/widgets/voxora_section_header.dart';
+import '../../../core/widgets/voxora_switch_tile.dart';
+import '../application/repository_controller.dart';
+import '../application/resume_upload_controller.dart';
 import '../application/session_setup_controller.dart';
 
 /// Screen 13 — Start New Interview configuration flow.
@@ -68,6 +72,8 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
   Widget build(BuildContext context) {
     final config = ref.watch(sessionSetupProvider);
     final controller = ref.read(sessionSetupProvider.notifier);
+    final resume = ref.watch(activeResumeProvider);
+    final repository = ref.watch(activeRepositoryProvider).value;
     final topics = VoxoraSampleData.topicsForMode(config.mode);
 
     return ColoredBox(
@@ -103,7 +109,11 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
           const SizedBox(height: VoxoraSpacing.sm),
 
           // Contextual attachment shortcut (Repository for defence, Resume otherwise)
-          _AttachmentShortcutCard(mode: config.mode),
+          _AttachmentShortcutCard(
+            mode: config.mode,
+            resume: resume,
+            repositoryName: repository?.fullName,
+          ),
           const SizedBox(height: VoxoraSpacing.xl),
 
           // 2. Topic Selection
@@ -158,7 +168,7 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
               runSpacing: VoxoraSpacing.xs,
               children: [
                 for (final topic in topics)
-                  _SelectableChip(
+                  VoxoraChoiceChip(
                     label: topic,
                     selected: config.topic == topic,
                     onTap: () => controller.selectTopic(topic),
@@ -303,7 +313,7 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
             padding: EdgeInsets.zero,
             child: Column(
               children: [
-                _PreferenceSwitchTile(
+                VoxoraSwitchTile(
                   icon: LucideIcons.gitMerge,
                   title: 'Follow-up probing',
                   subtitle: 'Ask adaptive follow-ups on weak or vague points',
@@ -311,7 +321,7 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
                   onChanged: controller.toggleFollowUpProbing,
                 ),
                 const Divider(height: 1),
-                _PreferenceSwitchTile(
+                VoxoraSwitchTile(
                   icon: LucideIcons.timer,
                   title: 'Pressure timer',
                   subtitle: 'Show prominent countdown with warning indicators',
@@ -319,16 +329,20 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
                   onChanged: controller.togglePressureMode,
                 ),
                 const Divider(height: 1),
-                _PreferenceSwitchTile(
+                VoxoraSwitchTile(
                   icon: LucideIcons.fileText,
                   title: 'Use resume context',
-                  subtitle:
-                      'Reference ${VoxoraSampleData.activeResume.fileName}',
+                  subtitle: switch (resume) {
+                    null => 'Add a resume to use this',
+                    ResumeProfile(isSample: true) =>
+                      'Reference the sample resume, not yours',
+                    ResumeProfile(:final fileName) => 'Reference $fileName',
+                  },
                   value: config.useResumeContext,
                   onChanged: controller.toggleUseResumeContext,
                 ),
                 const Divider(height: 1),
-                _PreferenceSwitchTile(
+                VoxoraSwitchTile(
                   icon: LucideIcons.lightbulb,
                   title: 'Hints when paused',
                   subtitle: 'Allow brief structural hints during pauses',
@@ -559,13 +573,42 @@ class _ModeTile extends StatelessWidget {
 }
 
 class _AttachmentShortcutCard extends StatelessWidget {
-  const _AttachmentShortcutCard({required this.mode});
+  const _AttachmentShortcutCard({
+    required this.mode,
+    required this.resume,
+    required this.repositoryName,
+  });
 
   final InterviewMode mode;
+  final ResumeProfile? resume;
+  final String? repositoryName;
 
   @override
   Widget build(BuildContext context) {
     final isDefence = mode == InterviewMode.projectDefence;
+    final (subtitle, badge, tone) = switch (resume) {
+      _ when isDefence => (
+        repositoryName ?? 'Optional GitHub link for codebase questions',
+        repositoryName == null ? 'Attach' : 'Ready',
+        repositoryName == null
+            ? VoxoraBadgeTone.neutral
+            : VoxoraBadgeTone.success,
+      ),
+      null => ('No resume added', 'Add', VoxoraBadgeTone.neutral),
+      ResumeProfile(isSample: true) => (
+        'Sample resume, not yours',
+        'Sample',
+        VoxoraBadgeTone.neutral,
+      ),
+      ResumeProfile(:final fileName, :final status) => (
+        fileName,
+        status.label,
+        status == ResumeStatus.ready
+            ? VoxoraBadgeTone.success
+            : VoxoraBadgeTone.neutral,
+      ),
+    };
+
     return VoxoraCard(
       level: VoxoraSurfaceLevel.surface,
       padding: const EdgeInsets.symmetric(
@@ -592,9 +635,7 @@ class _AttachmentShortcutCard extends StatelessWidget {
                   style: VoxoraTypography.labelLarge.copyWith(fontSize: 13),
                 ),
                 Text(
-                  isDefence
-                      ? 'Optional GitHub link or ZIP for codebase questions'
-                      : VoxoraSampleData.activeResume.fileName,
+                  subtitle,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: VoxoraTypography.bodySmall,
@@ -603,12 +644,7 @@ class _AttachmentShortcutCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: VoxoraSpacing.xs),
-          VoxoraBadge(
-            label: isDefence ? 'Attach' : 'Ready',
-            tone: isDefence
-                ? VoxoraBadgeTone.neutral
-                : VoxoraBadgeTone.success,
-          ),
+          VoxoraBadge(label: badge, tone: tone),
           const SizedBox(width: 2),
           const Icon(
             LucideIcons.chevronRight,
@@ -616,54 +652,6 @@ class _AttachmentShortcutCard extends StatelessWidget {
             color: VoxoraColors.textMuted,
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _SelectableChip extends StatelessWidget {
-  const _SelectableChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? VoxoraColors.primarySubtle : VoxoraColors.surface,
-      borderRadius: VoxoraSpacing.borderRadiusPill,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: VoxoraSpacing.borderRadiusPill,
-        child: Container(
-          padding: const EdgeInsets.symmetric(
-            horizontal: VoxoraSpacing.sm,
-            vertical: VoxoraSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            borderRadius: VoxoraSpacing.borderRadiusPill,
-            border: Border.all(
-              color: selected
-                  ? VoxoraColors.primaryBorder
-                  : VoxoraColors.border,
-              width: VoxoraSpacing.borderWidth,
-            ),
-          ),
-          child: Text(
-            label,
-            style: VoxoraTypography.labelMedium.copyWith(
-              color: selected
-                  ? VoxoraColors.primary
-                  : VoxoraColors.textSecondary,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -804,71 +792,6 @@ class _MonoOptionPill extends StatelessWidget {
                   : VoxoraColors.textPrimary,
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _PreferenceSwitchTile extends StatelessWidget {
-  const _PreferenceSwitchTile({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.value,
-    required this.onChanged,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: () => onChanged(!value),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: VoxoraSpacing.sm,
-          vertical: VoxoraSpacing.sm,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              icon,
-              size: 16,
-              color: value ? VoxoraColors.primary : VoxoraColors.textMuted,
-            ),
-            const SizedBox(width: VoxoraSpacing.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: VoxoraTypography.titleMedium.copyWith(fontSize: 13.5),
-                  ),
-                  Text(
-                    subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: VoxoraTypography.bodySmall,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: VoxoraSpacing.xs),
-            Switch(
-              value: value,
-              onChanged: onChanged,
-              activeThumbColor: VoxoraColors.primary,
-              activeTrackColor: VoxoraColors.primarySubtle,
-              inactiveThumbColor: VoxoraColors.textMuted,
-              inactiveTrackColor: VoxoraColors.card,
-            ),
-          ],
         ),
       ),
     );

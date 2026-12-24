@@ -6,6 +6,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/config/app_constants.dart';
 import '../../../core/mock/mock_services.dart';
 import '../../../core/services/interview_models.dart';
+import '../../../core/state/performance_analytics.dart';
+import '../../../core/state/session_history_controller.dart';
+import '../../../core/state/user_profile_controller.dart';
 import '../../../core/theme/voxora_colors.dart';
 import '../../../core/theme/voxora_spacing.dart';
 import '../../../core/theme/voxora_typography.dart';
@@ -14,9 +17,11 @@ import '../../../core/widgets/voxora_badge.dart';
 import '../../../core/widgets/voxora_button.dart';
 import '../../../core/widgets/voxora_card.dart';
 import '../../../core/widgets/voxora_empty_state.dart';
+import '../../../core/widgets/voxora_notice.dart';
 import '../../../core/widgets/voxora_section_header.dart';
+import '../../../core/widgets/voxora_skeleton_box.dart';
 import '../../../core/widgets/voxora_telemetry_tile.dart';
-import 'widgets/readiness_trend_chart.dart';
+import 'widgets/score_trend_card.dart';
 
 /// Screen 08 — Main Dashboard (Overview).
 class DashboardScreen extends ConsumerWidget {
@@ -25,56 +30,134 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final overviewAsync = ref.watch(dashboardOverviewProvider);
+    final analyticsAsync = ref.watch(performanceAnalyticsProvider);
 
     return ColoredBox(
       color: VoxoraColors.background,
       child: overviewAsync.when(
         loading: () => const _DashboardLoadingState(),
-        error: (error, _) => VoxoraEmptyState(
-          icon: LucideIcons.circleAlert,
-          title: 'Could not load overview',
-          message: 'Check your connection or try refreshing your dashboard data.',
-          action: VoxoraButton(
-            label: 'Retry',
-            icon: LucideIcons.refreshCw,
-            onPressed: () => ref.invalidate(dashboardOverviewProvider),
-          ),
+        error: (error, _) => _DashboardErrorState(
+          onRetry: () => ref.invalidate(dashboardOverviewProvider),
         ),
-        data: (snapshot) => RefreshIndicator(
-          color: VoxoraColors.primary,
-          backgroundColor: VoxoraColors.card,
-          onRefresh: () async {
-            ref.invalidate(dashboardOverviewProvider);
-            await ref.read(dashboardOverviewProvider.future);
-          },
-          child: _DashboardContent(snapshot: snapshot),
+        data: (snapshot) => analyticsAsync.when(
+          loading: () => const _DashboardLoadingState(),
+          error: (error, _) => _DashboardErrorState(
+            onRetry: () => ref.invalidate(sessionRecordsProvider),
+          ),
+          data: (analytics) => RefreshIndicator(
+            color: VoxoraColors.primary,
+            backgroundColor: VoxoraColors.card,
+            onRefresh: () async {
+              ref.invalidate(dashboardOverviewProvider);
+              ref.invalidate(sessionRecordsProvider);
+              await Future.wait([
+                ref.read(dashboardOverviewProvider.future),
+                ref.read(sessionRecordsProvider.future),
+              ]);
+            },
+            child: _DashboardContent(snapshot: snapshot, analytics: analytics),
+          ),
         ),
       ),
     );
   }
 }
 
-class _DashboardContent extends StatelessWidget {
-  const _DashboardContent({required this.snapshot});
+class _DashboardErrorState extends StatelessWidget {
+  const _DashboardErrorState({required this.onRetry});
 
-  final DashboardSnapshot snapshot;
+  final VoidCallback onRetry;
 
   @override
   Widget build(BuildContext context) {
+    return VoxoraEmptyState(
+      icon: LucideIcons.circleAlert,
+      title: 'Could not load overview',
+      message: 'Check your connection or try refreshing your dashboard data.',
+      action: VoxoraButton(
+        label: 'Retry',
+        icon: LucideIcons.refreshCw,
+        onPressed: onRetry,
+      ),
+    );
+  }
+}
+
+class _DashboardContent extends ConsumerWidget {
+  const _DashboardContent({required this.snapshot, required this.analytics});
+
+  final DashboardSnapshot snapshot;
+  final PerformanceAnalytics analytics;
+
+  static const int _recentSessionCount = 3;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unfinished = ref
+        .watch(sessionHistoryProvider)
+        .where((session) => session.stage == SessionStage.inProgress)
+        .firstOrNull;
+    final profileFirstName = ref.watch(userProfileProvider).value?.firstName;
+    final showsSampleSessions =
+        !analytics.isEmpty &&
+        ref.watch(sessionHistoryRepositoryProvider).isDemo;
+
     return ListView(
       padding: VoxoraSpacing.screenInsets,
       children: [
-        _GreetingSection(firstName: snapshot.candidateFirstName),
+        _GreetingSection(firstName: profileFirstName ?? ''),
         const SizedBox(height: VoxoraSpacing.xl),
-        _StatsRow(snapshot: snapshot),
+        if (unfinished != null) ...[
+          VoxoraCard(
+            borderColor: VoxoraColors.primaryBorder,
+            onTap: () =>
+                context.go(AppRoutes.resumeInterview(unfinished.id)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: VoxoraSectionHeader(
+                    title: 'Continue your interview',
+                    subtitle:
+                        '${unfinished.topic} · '
+                        '${unfinished.questionsAnswered} of '
+                        '${unfinished.totalQuestions} answered',
+                  ),
+                ),
+                const Icon(
+                  LucideIcons.play,
+                  size: 18,
+                  color: VoxoraColors.primary,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: VoxoraSpacing.xl),
+        ],
+        if (showsSampleSessions) ...[
+          const VoxoraNotice(
+            message:
+                'Scores and sessions below are sample data, not your own '
+                'interviews.',
+          ),
+          const SizedBox(height: VoxoraSpacing.sm),
+        ],
+        _StatsRow(analytics: analytics),
         const SizedBox(height: VoxoraSpacing.xl),
         const _QuickOptionsSection(),
         const SizedBox(height: VoxoraSpacing.xl),
-        _TrendSection(snapshot: snapshot),
+        ScoreTrendCard(
+          title: 'Readiness trend',
+          sessions: analytics.sessions,
+          latestDelta: analytics.latestDelta,
+        ),
         const SizedBox(height: VoxoraSpacing.xl),
         _ResumeStatusCard(resume: snapshot.resume),
         const SizedBox(height: VoxoraSpacing.xl),
-        _RecentSessionsSection(sessions: snapshot.recentSessions),
+        _RecentSessionsSection(
+          sessions: analytics.sessions.reversed
+              .take(_recentSessionCount)
+              .toList(growable: false),
+        ),
         const SizedBox(height: VoxoraSpacing.md),
       ],
     );
@@ -84,6 +167,7 @@ class _DashboardContent extends StatelessWidget {
 class _GreetingSection extends StatelessWidget {
   const _GreetingSection({required this.firstName});
 
+  /// Empty until the user saves a name in their profile.
   final String firstName;
 
   @override
@@ -92,7 +176,7 @@ class _GreetingSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Good morning, $firstName.',
+          firstName.isEmpty ? 'Good morning.' : 'Good morning, $firstName.',
           style: VoxoraTypography.displaySmall,
         ),
         const SizedBox(height: VoxoraSpacing.xs),
@@ -115,18 +199,20 @@ class _GreetingSection extends StatelessWidget {
 }
 
 class _StatsRow extends StatelessWidget {
-  const _StatsRow({required this.snapshot});
+  const _StatsRow({required this.analytics});
 
-  final DashboardSnapshot snapshot;
+  final PerformanceAnalytics analytics;
 
   @override
   Widget build(BuildContext context) {
+    final average = analytics.averageScore;
+
     return Row(
       children: [
         Expanded(
           child: VoxoraTelemetryTile(
             label: 'Interviews',
-            value: '${snapshot.totalInterviews}',
+            value: '${analytics.sessions.length}',
             icon: LucideIcons.messageSquare,
           ),
         ),
@@ -134,7 +220,7 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: VoxoraTelemetryTile(
             label: 'Readiness',
-            value: VoxoraFormatters.percent(snapshot.averageReadiness),
+            value: average == null ? '–' : VoxoraFormatters.percent(average),
             icon: LucideIcons.gauge,
             highlight: true,
           ),
@@ -143,9 +229,9 @@ class _StatsRow extends StatelessWidget {
         Expanded(
           child: VoxoraTelemetryTile(
             label: 'Practice',
-            value: VoxoraFormatters.durationLabel(
-              snapshot.totalPracticeDuration,
-            ),
+            value: analytics.isEmpty
+                ? '–'
+                : VoxoraFormatters.durationLabel(analytics.totalPractice),
             icon: LucideIcons.clock,
           ),
         ),
@@ -289,46 +375,6 @@ class _QuickOptionCard extends StatelessWidget {
   }
 }
 
-class _TrendSection extends StatelessWidget {
-  const _TrendSection({required this.snapshot});
-
-  final DashboardSnapshot snapshot;
-
-  @override
-  Widget build(BuildContext context) {
-    final delta = snapshot.readinessDelta;
-    final hasDelta = delta != 0;
-    final deltaLabel = delta > 0 ? '+$delta%' : '$delta%';
-
-    return VoxoraCard(
-      padding: const EdgeInsets.all(VoxoraSpacing.md),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          VoxoraSectionHeader(
-            title: 'Readiness trend',
-            subtitle: 'Last ${snapshot.trendPoints.length} scored sessions',
-            trailing: hasDelta
-                ? VoxoraBadge(
-                    label: deltaLabel,
-                    icon: delta > 0
-                        ? LucideIcons.trendingUp
-                        : LucideIcons.trendingDown,
-                    tone: delta > 0
-                        ? VoxoraBadgeTone.success
-                        : VoxoraBadgeTone.warning,
-                    mono: true,
-                  )
-                : null,
-          ),
-          const SizedBox(height: VoxoraSpacing.md),
-          ReadinessTrendChart(points: snapshot.trendPoints),
-        ],
-      ),
-    );
-  }
-}
-
 class _ResumeStatusCard extends StatelessWidget {
   const _ResumeStatusCard({required this.resume});
 
@@ -424,7 +470,9 @@ class _ResumeStatusCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Resume status',
+                      profile.isSample
+                          ? 'Sample resume, not yours'
+                          : 'Resume status',
                       style: VoxoraTypography.labelSmall,
                     ),
                     const SizedBox(height: 2),
@@ -441,8 +489,8 @@ class _ResumeStatusCard extends StatelessWidget {
               ),
               const SizedBox(width: VoxoraSpacing.xs),
               VoxoraBadge(
-                label: profile.status.label,
-                tone: badgeTone,
+                label: profile.isSample ? 'Sample' : profile.status.label,
+                tone: profile.isSample ? VoxoraBadgeTone.neutral : badgeTone,
               ),
             ],
           ),
@@ -549,12 +597,6 @@ class _RecentSessionCard extends StatelessWidget {
 
   final InterviewSessionRecord session;
 
-  VoxoraBadgeTone get _scoreTone {
-    if (session.overallScore >= 85) return VoxoraBadgeTone.success;
-    if (session.overallScore >= 75) return VoxoraBadgeTone.neutral;
-    return VoxoraBadgeTone.warning;
-  }
-
   @override
   Widget build(BuildContext context) {
     return VoxoraCard(
@@ -596,8 +638,8 @@ class _RecentSessionCard extends StatelessWidget {
           ),
           const SizedBox(width: VoxoraSpacing.sm),
           VoxoraBadge(
-            label: VoxoraFormatters.percent(session.overallScore),
-            tone: _scoreTone,
+            label: VoxoraFormatters.score(session.overallScore),
+            tone: VoxoraBadgeTone.forScore(session.overallScore),
             mono: true,
           ),
           const SizedBox(width: VoxoraSpacing.xxs),
@@ -620,68 +662,42 @@ class _DashboardLoadingState extends StatelessWidget {
     return ListView(
       padding: VoxoraSpacing.screenInsets,
       children: const [
-        _SkeletonBox(height: 30, widthFactor: 0.62),
+        VoxoraSkeletonBox(height: 30, widthFactor: 0.62),
         SizedBox(height: VoxoraSpacing.xs),
-        _SkeletonBox(height: 16, widthFactor: 0.78),
+        VoxoraSkeletonBox(height: 16, widthFactor: 0.78),
         SizedBox(height: VoxoraSpacing.md),
-        _SkeletonBox(height: 48),
+        VoxoraSkeletonBox(height: 48),
         SizedBox(height: VoxoraSpacing.xl),
         Row(
           children: [
-            Expanded(child: _SkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 68)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: _SkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 68)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: _SkeletonBox(height: 68)),
+            Expanded(child: VoxoraSkeletonBox(height: 68)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xl),
-        _SkeletonBox(height: 18, widthFactor: 0.35),
+        VoxoraSkeletonBox(height: 18, widthFactor: 0.35),
         SizedBox(height: VoxoraSpacing.sm),
         Row(
           children: [
-            Expanded(child: _SkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 92)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: _SkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 92)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xs),
         Row(
           children: [
-            Expanded(child: _SkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 92)),
             SizedBox(width: VoxoraSpacing.xs),
-            Expanded(child: _SkeletonBox(height: 92)),
+            Expanded(child: VoxoraSkeletonBox(height: 92)),
           ],
         ),
         SizedBox(height: VoxoraSpacing.xl),
-        _SkeletonBox(height: 196),
+        VoxoraSkeletonBox(height: 196),
       ],
-    );
-  }
-}
-
-class _SkeletonBox extends StatelessWidget {
-  const _SkeletonBox({required this.height, this.widthFactor = 1.0});
-
-  final double height;
-  final double widthFactor;
-
-  @override
-  Widget build(BuildContext context) {
-    return FractionallySizedBox(
-      alignment: Alignment.centerLeft,
-      widthFactor: widthFactor,
-      child: Container(
-        height: height,
-        decoration: BoxDecoration(
-          color: VoxoraColors.surface,
-          borderRadius: VoxoraSpacing.borderRadiusMd,
-          border: Border.all(
-            color: VoxoraColors.border,
-            width: VoxoraSpacing.borderWidth,
-          ),
-        ),
-      ),
     );
   }
 }

@@ -5,7 +5,21 @@ import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
 
 /// Visual tone for [VoxoraBadge].
-enum VoxoraBadgeTone { neutral, accent, success, warning, error }
+enum VoxoraBadgeTone {
+  neutral,
+  accent,
+  success,
+  warning,
+  error;
+
+  /// Tone used for score badges across session lists.
+  static VoxoraBadgeTone forScore(int? score) {
+    if (score == null) return VoxoraBadgeTone.neutral;
+    if (score >= 85) return VoxoraBadgeTone.success;
+    if (score >= 75) return VoxoraBadgeTone.neutral;
+    return VoxoraBadgeTone.warning;
+  }
+}
 
 /// Compact status, mode, or telemetry pill built from canonical palette tokens.
 class VoxoraBadge extends StatelessWidget {

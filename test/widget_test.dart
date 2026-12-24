@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:voxora/app/app.dart';
 import 'package:voxora/core/mock/mock_services.dart';
 import 'package:voxora/core/mock/sample_data.dart';
+import 'package:voxora/core/services/interview_engine.dart';
 import 'package:voxora/core/services/interview_models.dart';
 import 'package:voxora/core/utils/formatters.dart';
 
@@ -15,7 +16,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Overview'), findsWidgets);
-    expect(find.text('Good morning, Alex.'), findsOneWidget);
+    expect(find.text('Good morning.'), findsOneWidget);
 
     await tester.tap(find.text('New Interview'));
     await tester.pumpAndSettle();
@@ -23,11 +24,11 @@ void main() {
 
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('/history'), findsOneWidget);
+    expect(find.text('Interview history'), findsOneWidget);
 
     await tester.tap(find.text('Performance'));
     await tester.pumpAndSettle();
-    expect(find.text('/performance'), findsOneWidget);
+    expect(find.text('Your progress'), findsOneWidget);
 
     await tester.tap(find.byIcon(LucideIcons.menu));
     await tester.pumpAndSettle();
@@ -71,22 +72,30 @@ void main() {
       targetDuration: Duration(minutes: 10),
     );
 
-    final opening = await engine.startSession(config);
-    expect(opening.speaker, TranscriptSpeaker.interviewer);
+    final opening = await engine.start(config, requestId: 'r');
+    expect(opening.currentQuestion?.position, 1);
 
-    final followUp = await engine.submitResponse(
-      configuration: config,
-      turnIndex: 1,
-      candidateResponse: 'Processes isolate memory spaces.',
+    final followUp = await engine.submitAnswer(
+      sessionId: opening.sessionId,
+      questionId: opening.currentQuestion!.id,
+      answer: const InterviewAnswer(
+        text: 'Processes isolate memory spaces.',
+        mode: AnswerMode.text,
+        duration: Duration(seconds: 5),
+      ),
     );
-    expect(followUp, isNotNull);
+    expect(followUp.currentQuestion?.position, 2);
 
-    final done = await engine.submitResponse(
-      configuration: config,
-      turnIndex: 2,
-      candidateResponse: 'Threads share the heap.',
+    final done = await engine.submitAnswer(
+      sessionId: opening.sessionId,
+      questionId: followUp.currentQuestion!.id,
+      answer: const InterviewAnswer(
+        text: 'Threads share the heap.',
+        mode: AnswerMode.text,
+        duration: Duration(seconds: 5),
+      ),
     );
-    expect(done, isNull);
+    expect(done.currentQuestion, isNull);
     expect(VoxoraSampleData.sessions, isNotEmpty);
   });
 }

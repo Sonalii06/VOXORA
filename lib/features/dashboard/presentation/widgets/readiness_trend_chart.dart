@@ -14,10 +14,14 @@ class ReadinessTrendChart extends StatelessWidget {
     super.key,
     required this.points,
     this.height = 152,
+    this.fullScale = false,
   });
 
   final List<ReadinessTrendPoint> points;
   final double height;
+
+  /// Plots 0–100 instead of the zoomed 60–100 range, so low scores stay legible.
+  final bool fullScale;
 
   @override
   Widget build(BuildContext context) {
@@ -38,24 +42,25 @@ class ReadinessTrendChart extends StatelessWidget {
       height: height,
       width: double.infinity,
       child: CustomPaint(
-        painter: _ReadinessTrendPainter(points: points),
+        painter: _ReadinessTrendPainter(points: points, fullScale: fullScale),
       ),
     );
   }
 }
 
 class _ReadinessTrendPainter extends CustomPainter {
-  _ReadinessTrendPainter({required this.points});
+  _ReadinessTrendPainter({required this.points, required this.fullScale});
 
   final List<ReadinessTrendPoint> points;
+  final bool fullScale;
 
   static const double _leftInset = 32;
   static const double _rightInset = 10;
   static const double _topInset = 12;
   static const double _bottomInset = 24;
 
-  static const List<int> _yTicks = [60, 80, 100];
-  static const double _minY = 55;
+  List<int> get _yTicks => fullScale ? const [0, 50, 100] : const [60, 80, 100];
+  double get _minY => fullScale ? 0 : 55;
   static const double _maxY = 102;
 
   @override
@@ -174,6 +179,7 @@ class _ReadinessTrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _ReadinessTrendPainter oldDelegate) {
+    if (oldDelegate.fullScale != fullScale) return true;
     if (oldDelegate.points.length != points.length) return true;
     for (var i = 0; i < points.length; i++) {
       if (oldDelegate.points[i].score != points[i].score ||

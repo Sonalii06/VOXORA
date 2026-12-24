@@ -26,8 +26,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Resume Upload'), findsOneWidget);
-    expect(find.text('Alex_Rivera_Resume_2026.pdf'), findsOneWidget);
-    expect(find.text('Ready'), findsOneWidget);
+    expect(find.text('Sample_Resume.pdf'), findsOneWidget);
+    expect(find.text('Sample'), findsOneWidget);
+    expect(find.text('Ready'), findsNothing);
+    expect(find.textContaining('sample resume, not yours'), findsOneWidget);
 
     final listScrollable = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
@@ -77,7 +79,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(find.text('Analyzing resume'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(milliseconds: 200));
-    expect(find.text('Alex_Rivera_Resume_v2.pdf'), findsOneWidget);
+    expect(find.text('Sample_Resume_v2.pdf'), findsOneWidget);
 
     // Simulate parse error -> error state -> reload recovers.
     await tester.scrollUntilVisible(
@@ -92,6 +94,6 @@ void main() {
 
     await tester.tap(find.text('Reload active resume'));
     await tester.pumpAndSettle();
-    expect(find.text('Alex_Rivera_Resume_v2.pdf'), findsOneWidget);
+    expect(find.text('Sample_Resume_v2.pdf'), findsOneWidget);
   });
 }

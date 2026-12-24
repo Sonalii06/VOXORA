@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'interview_models.dart';
 
 /// Parsed resume metadata along with extracted skills and project highlights.
@@ -26,17 +28,31 @@ class ResumeProjectHighlight {
   final String summary;
 }
 
+/// A resume problem with a message that is safe to show.
+class ResumeException implements Exception {
+  const ResumeException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'ResumeException: $message';
+}
+
 /// Contract for uploading, parsing, and removing candidate resumes.
 ///
 /// Presentation layers talk only to this interface so a real file picker
 /// and parsing API can replace the mock implementation later.
 abstract interface class ResumeRepository {
+  /// Whether uploads are simulated and always produce sample content.
+  bool get isDemo;
+
   Future<ResumeDocumentDetails?> fetchActiveResume();
 
   Future<ResumeDocumentDetails> uploadResume({
     required String fileName,
     required int fileSizeKb,
     required String roleTarget,
+    Uint8List? bytes,
   });
 
   Future<void> removeResume();

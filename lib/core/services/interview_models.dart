@@ -58,6 +58,8 @@ class SessionConfiguration {
     this.pressureMode = false,
     this.useResumeContext = true,
     this.allowHints = false,
+    this.resumeId,
+    this.repositoryId,
   });
 
   final InterviewMode mode;
@@ -70,6 +72,10 @@ class SessionConfiguration {
   final bool useResumeContext;
   final bool allowHints;
 
+  /// Analysed resume and repository the questions may draw on, if any.
+  final String? resumeId;
+  final String? repositoryId;
+
   SessionConfiguration copyWith({
     InterviewMode? mode,
     String? topic,
@@ -80,6 +86,8 @@ class SessionConfiguration {
     bool? pressureMode,
     bool? useResumeContext,
     bool? allowHints,
+    String? resumeId,
+    String? repositoryId,
   }) {
     return SessionConfiguration(
       mode: mode ?? this.mode,
@@ -91,6 +99,8 @@ class SessionConfiguration {
       pressureMode: pressureMode ?? this.pressureMode,
       useResumeContext: useResumeContext ?? this.useResumeContext,
       allowHints: allowHints ?? this.allowHints,
+      resumeId: resumeId ?? this.resumeId,
+      repositoryId: repositoryId ?? this.repositoryId,
     );
   }
 }
@@ -142,7 +152,45 @@ class VoiceTelemetry {
   final int wordsPerMinute;
 }
 
-/// Stored record representing a completed viva or placement session.
+/// How far a stored session has progressed.
+enum SessionStage { inProgress, awaitingEvaluation, evaluated }
+
+/// User-facing state of a stored session.
+enum SessionStatus {
+  completed('Completed'),
+  partial('Partial'),
+  inProgress('In progress'),
+  notScored('Not scored');
+
+  const SessionStatus(this.label);
+
+  final String label;
+}
+
+/// One question with the candidate's answer and any per-answer evaluation.
+class AnswerReview {
+  const AnswerReview({
+    required this.question,
+    required this.answer,
+    this.isFollowUp = false,
+    this.score,
+    this.feedback = '',
+    this.strongerAnswer = '',
+  });
+
+  final String question;
+
+  /// `null` when the question was skipped or never answered.
+  final String? answer;
+  final bool isFollowUp;
+
+  /// `null` when this answer was not evaluated.
+  final int? score;
+  final String feedback;
+  final String strongerAnswer;
+}
+
+/// Stored record representing a viva or placement session.
 class InterviewSessionRecord {
   const InterviewSessionRecord({
     required this.id,
@@ -159,6 +207,8 @@ class InterviewSessionRecord {
     required this.improvements,
     required this.rubric,
     required this.transcript,
+    this.stage = SessionStage.evaluated,
+    this.answers = const [],
   });
 
   final String id;
@@ -167,7 +217,9 @@ class InterviewSessionRecord {
   final InterviewDifficulty difficulty;
   final DateTime completedAt;
   final Duration duration;
-  final int overallScore;
+
+  /// `null` until the session has been evaluated. Never estimated.
+  final int? overallScore;
   final int questionsAnswered;
   final int totalQuestions;
   final String summary;
@@ -175,6 +227,19 @@ class InterviewSessionRecord {
   final List<String> improvements;
   final List<RubricCriterion> rubric;
   final List<TranscriptTurn> transcript;
+  final SessionStage stage;
+  final List<AnswerReview> answers;
+
+  bool get isScored => stage == SessionStage.evaluated && overallScore != null;
+
+  /// Derived from the stage and question counts, not stored separately.
+  SessionStatus get status {
+    if (stage == SessionStage.inProgress) return SessionStatus.inProgress;
+    if (!isScored) return SessionStatus.notScored;
+    return questionsAnswered >= totalQuestions
+        ? SessionStatus.completed
+        : SessionStatus.partial;
+  }
 }
 
 /// Parsing status for an uploaded candidate resume.
@@ -199,8 +264,12 @@ class ResumeProfile {
     required this.skillsDetected,
     required this.projectsDetected,
     this.roleTarget,
+    this.isSample = false,
+    this.id,
   });
 
+  /// Server id, or `null` for local sample content.
+  final String? id;
   final String fileName;
   final ResumeStatus status;
   final DateTime updatedAt;
@@ -208,6 +277,9 @@ class ResumeProfile {
   final int skillsDetected;
   final int projectsDetected;
   final String? roleTarget;
+
+  /// Whether this is bundled demo content rather than the user's document.
+  final bool isSample;
 }
 
 /// A single point on the readiness trend chart.
@@ -231,6 +303,7 @@ class AppNotificationItem {
     required this.body,
     required this.timeAgo,
     this.unread = false,
+    this.isSample = false,
   });
 
   final String id;
@@ -238,33 +311,19 @@ class AppNotificationItem {
   final String body;
   final String timeAgo;
   final bool unread;
+
+  /// Whether this is demo content rather than a real event.
+  final bool isSample;
 }
 
-/// Aggregated data powering the Main Dashboard (Overview) screen.
+/// Candidate context for the Main Dashboard (Overview) screen.
+///
+/// Session metrics are deliberately absent: they are derived from session
+/// records so Overview, History, and Performance cannot disagree. Identity
+/// comes only from the saved profile.
 class DashboardSnapshot {
-  const DashboardSnapshot({
-    required this.candidateFirstName,
-    required this.candidateFullName,
-    required this.candidateInitials,
-    required this.totalInterviews,
-    required this.averageReadiness,
-    required this.totalPracticeDuration,
-    required this.readinessDelta,
-    required this.recentSessions,
-    required this.trendPoints,
-    this.resume,
-    this.notifications = const [],
-  });
+  const DashboardSnapshot({this.resume, this.notifications = const []});
 
-  final String candidateFirstName;
-  final String candidateFullName;
-  final String candidateInitials;
-  final int totalInterviews;
-  final int averageReadiness;
-  final Duration totalPracticeDuration;
-  final int readinessDelta;
-  final List<InterviewSessionRecord> recentSessions;
-  final List<ReadinessTrendPoint> trendPoints;
   final ResumeProfile? resume;
   final List<AppNotificationItem> notifications;
 }

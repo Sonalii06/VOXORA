@@ -2,6 +2,9 @@
 abstract final class AppConstants {
   static const String appName = 'VOXORA';
   static const String tagline = 'Speak. Think. Prove.';
+
+  /// Keep in sync with `version` in `pubspec.yaml`.
+  static const String version = '1.0.0';
 }
 
 abstract final class AppRoutes {
@@ -17,7 +20,18 @@ abstract final class AppRoutes {
   static const String settings = '/settings';
   static const String interview = '/interview';
   static const String feedback = '/feedback';
+  static const String welcome = '/welcome';
+  static const String login = '/login';
+  static const String signup = '/signup';
+  static const String forgotPassword = '/forgot-password';
+  static const String newPassword = '/new-password';
+  static const String onboarding = '/onboarding';
+
+  /// Pages that only make sense while signed out.
+  static const Set<String> signedOut = {welcome, login, signup, forgotPassword};
 
   static String setupWithMode(String mode) => '$setup?mode=$mode';
+  static String resumeInterview(String sessionId) =>
+      '$interview?session=$sessionId';
   static String feedbackFor(String sessionId) => '$feedback/$sessionId';
 }

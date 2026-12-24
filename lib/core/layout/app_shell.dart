@@ -6,12 +6,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/config/app_constants.dart';
 import '../mock/mock_services.dart';
 import '../services/interview_models.dart';
+import '../services/profile_repository.dart';
+import '../state/app_settings_controller.dart';
+import '../state/session_history_controller.dart';
+import '../state/user_profile_controller.dart';
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
 import '../utils/formatters.dart';
 import '../widgets/voxora_avatar.dart';
 import '../widgets/voxora_badge.dart';
+import '../widgets/voxora_card.dart';
 import '../widgets/voxora_empty_state.dart';
 
 /// Mobile navigation shell adapting the `#1A1A1F` sidebar chrome into
@@ -38,8 +43,11 @@ class AppShell extends ConsumerWidget {
     );
   }
 
-  void _showSearchSheet(BuildContext context, WidgetRef ref) {
-    final sessions = ref.read(sessionHistoryProvider);
+  void _showSearchSheet(
+    BuildContext context,
+    List<InterviewSessionRecord> sessions, {
+    required bool isDemo,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -55,6 +63,7 @@ class AppShell extends ConsumerWidget {
       ),
       builder: (sheetContext) => _QuickSearchSheet(
         sessions: sessions,
+        isDemo: isDemo,
         onSelectSession: (sessionId) {
           Navigator.of(sheetContext).pop();
           context.push(AppRoutes.feedbackFor(sessionId));
@@ -69,8 +78,9 @@ class AppShell extends ConsumerWidget {
 
   void _showNotificationsSheet(
     BuildContext context,
-    List<AppNotificationItem> notifications,
-  ) {
+    List<AppNotificationItem> notifications, {
+    required bool enabled,
+  }) {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: VoxoraColors.surface,
@@ -85,6 +95,7 @@ class AppShell extends ConsumerWidget {
       ),
       builder: (sheetContext) => _NotificationsSheet(
         notifications: notifications,
+        enabled: enabled,
       ),
     );
   }
@@ -93,10 +104,23 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = navigationShell.currentIndex;
     final overviewAsync = ref.watch(dashboardOverviewProvider);
-    final initials = overviewAsync.value?.candidateInitials ?? 'AR';
-    final fullName = overviewAsync.value?.candidateFullName ?? 'Alex Rivera';
-    final roleTarget = overviewAsync.value?.resume?.roleTarget ?? 'Student';
-    final notifications = overviewAsync.value?.notifications ?? const [];
+    final sessions = ref.watch(sessionHistoryProvider);
+    final notificationsEnabled = ref.watch(
+      currentAppSettingsProvider.select((s) => s.notificationsEnabled),
+    );
+
+    // Identity comes only from the saved profile, never from sample data.
+    final profile = ref.watch(userProfileProvider).value ?? const UserProfile();
+    final hasName = profile.fullName.isNotEmpty;
+    final initials = profile.initials;
+    final fullName = hasName ? profile.fullName : 'Set up your profile';
+    final roleTarget = switch (profile.targetRole) {
+      final String role when role.isNotEmpty => role,
+      _ => hasName ? 'No target role yet' : 'Add your name and role',
+    };
+    final List<AppNotificationItem> notifications = notificationsEnabled
+        ? overviewAsync.value?.notifications ?? const []
+        : const [];
     final hasUnread = notifications.any((n) => n.unread);
 
     return Scaffold(
@@ -119,12 +143,20 @@ class AppShell extends ConsumerWidget {
         ),
         actions: [
           IconButton(
-            onPressed: () => _showSearchSheet(context, ref),
+            onPressed: () => _showSearchSheet(
+              context,
+              sessions,
+              isDemo: ref.read(sessionHistoryRepositoryProvider).isDemo,
+            ),
             icon: const Icon(LucideIcons.search, size: 19),
             tooltip: 'Search sessions and topics',
           ),
           IconButton(
-            onPressed: () => _showNotificationsSheet(context, notifications),
+            onPressed: () => _showNotificationsSheet(
+              context,
+              notifications,
+              enabled: notificationsEnabled,
+            ),
             icon: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -272,16 +304,11 @@ class _VoxoraDrawer extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: VoxoraSpacing.md),
-                  Container(
+                  VoxoraCard(
+                    level: VoxoraSurfaceLevel.surface,
                     padding: const EdgeInsets.all(VoxoraSpacing.sm),
-                    decoration: BoxDecoration(
-                      color: VoxoraColors.surface,
-                      borderRadius: VoxoraSpacing.borderRadiusSm,
-                      border: Border.all(
-                        color: VoxoraColors.border,
-                        width: VoxoraSpacing.borderWidth,
-                      ),
-                    ),
+                    borderRadius: VoxoraSpacing.borderRadiusSm,
+                    onTap: () => onOpenRoute(AppRoutes.profile),
                     child: Row(
                       children: [
                         VoxoraAvatar(initials: initials, size: 36),
@@ -384,7 +411,10 @@ class _VoxoraDrawer extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Build', style: VoxoraTypography.labelSmall),
-                  Text('v1.0.0', style: VoxoraTypography.monoSmall),
+                  Text(
+                    'v${AppConstants.version}',
+                    style: VoxoraTypography.monoSmall,
+                  ),
                 ],
               ),
             ),
@@ -569,11 +599,13 @@ class _BottomNavItem extends StatelessWidget {
 class _QuickSearchSheet extends StatefulWidget {
   const _QuickSearchSheet({
     required this.sessions,
+    required this.isDemo,
     required this.onSelectSession,
     required this.onSelectMode,
   });
 
   final List<InterviewSessionRecord> sessions;
+  final bool isDemo;
   final ValueChanged<String> onSelectSession;
   final ValueChanged<InterviewMode> onSelectMode;
 
@@ -684,7 +716,10 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
                       const SizedBox(height: VoxoraSpacing.sm),
                     ],
                     if (matchedSessions.isNotEmpty) ...[
-                      Text('RECENT SESSIONS', style: VoxoraTypography.monoSmall),
+                      Text(
+                        widget.isDemo ? 'SAMPLE SESSIONS' : 'RECENT SESSIONS',
+                        style: VoxoraTypography.monoSmall,
+                      ),
                       const SizedBox(height: VoxoraSpacing.xs),
                       for (final session in matchedSessions)
                         ListTile(
@@ -708,7 +743,7 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
                             style: VoxoraTypography.monoSmall,
                           ),
                           trailing: Text(
-                            VoxoraFormatters.percent(session.overallScore),
+                            VoxoraFormatters.score(session.overallScore),
                             style: VoxoraTypography.monoMedium,
                           ),
                           onTap: () => widget.onSelectSession(session.id),
@@ -725,9 +760,13 @@ class _QuickSearchSheetState extends State<_QuickSearchSheet> {
 }
 
 class _NotificationsSheet extends StatelessWidget {
-  const _NotificationsSheet({required this.notifications});
+  const _NotificationsSheet({
+    required this.notifications,
+    required this.enabled,
+  });
 
   final List<AppNotificationItem> notifications;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -756,7 +795,13 @@ class _NotificationsSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: VoxoraSpacing.sm),
-            if (notifications.isEmpty)
+            if (!enabled)
+              const VoxoraEmptyState(
+                icon: LucideIcons.bellOff,
+                title: 'Notifications are off',
+                message: 'Turn them back on in Settings.',
+              )
+            else if (notifications.isEmpty)
               const VoxoraEmptyState(
                 icon: LucideIcons.bellOff,
                 title: 'All caught up',
@@ -799,6 +844,10 @@ class _NotificationsSheet extends StatelessWidget {
                                     ),
                                   ),
                                 ),
+                                if (notifications[i].isSample) ...[
+                                  const VoxoraBadge(label: 'Sample'),
+                                  const SizedBox(width: VoxoraSpacing.xs),
+                                ],
                                 Text(
                                   notifications[i].timeAgo,
                                   style: VoxoraTypography.monoSmall,

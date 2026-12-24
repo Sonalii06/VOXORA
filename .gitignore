@@ -46,3 +46,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Backend settings and signing material
+/config/voxora.json
+/android/key.properties
+*.jks
+*.keystore
+.env
+.env.*
+supabase/.temp/
+supabase/functions/.env

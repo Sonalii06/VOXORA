@@ -75,6 +75,6 @@ void main() {
 
     await tester.tap(find.text('Continue to briefing'));
     await tester.pumpAndSettle();
-    expect(find.text('/setup/briefing'), findsOneWidget);
+    expect(find.text('Ready check'), findsOneWidget);
   });
 }

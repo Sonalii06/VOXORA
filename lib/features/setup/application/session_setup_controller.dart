@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/mock/sample_data.dart';
 import '../../../core/services/interview_models.dart';
+import '../../../core/services/settings_repository.dart';
+import '../../../core/state/app_settings_controller.dart';
 
 /// Holds the active [SessionConfiguration] across Screens 13–17.
 final sessionSetupProvider =
@@ -21,13 +23,20 @@ class SessionSetupController extends Notifier<SessionConfiguration> {
   static const List<int> questionOptions = [4, 6, 8, 10];
 
   @override
-  SessionConfiguration build() {
+  SessionConfiguration build() =>
+      _configurationFrom(ref.watch(interviewDefaultsProvider));
+
+  static SessionConfiguration _configurationFrom(InterviewDefaults defaults) {
     return SessionConfiguration(
       mode: InterviewMode.viva,
       topic: VoxoraSampleData.vivaTopics.first,
-      difficulty: InterviewDifficulty.intermediate,
-      targetQuestions: 6,
-      targetDuration: const Duration(minutes: 15),
+      difficulty: defaults.difficulty,
+      targetQuestions: defaults.targetQuestions,
+      targetDuration: defaults.targetDuration,
+      followUpProbing: defaults.followUpProbing,
+      pressureMode: defaults.pressureMode,
+      useResumeContext: defaults.useResumeContext,
+      allowHints: defaults.allowHints,
     );
   }
 
@@ -88,7 +97,13 @@ class SessionSetupController extends Notifier<SessionConfiguration> {
     state = state.copyWith(allowHints: value);
   }
 
+  /// Applies every preference at once, keeping the format and topic.
+  void applyPreferences(InterviewDefaults preferences) {
+    state = _configurationFrom(preferences)
+        .copyWith(mode: state.mode, topic: state.topic);
+  }
+
   void reset() {
-    state = build();
+    state = _configurationFrom(ref.read(interviewDefaultsProvider));
   }
 }

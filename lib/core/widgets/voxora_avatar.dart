@@ -1,3 +1,4 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/voxora_colors.dart';
@@ -14,6 +15,7 @@ class VoxoraAvatar extends StatelessWidget {
     this.highlighted = false,
   });
 
+  /// Shown in the avatar; a generic person icon is used when empty.
   final String initials;
   final double size;
   final VoidCallback? onTap;
@@ -33,14 +35,22 @@ class VoxoraAvatar extends StatelessWidget {
           width: VoxoraSpacing.borderWidth,
         ),
       ),
-      child: Text(
-        initials.toUpperCase(),
-        style: VoxoraTypography.monoSmall.copyWith(
-          fontSize: size * 0.36,
-          fontWeight: FontWeight.w600,
-          color: highlighted ? VoxoraColors.primary : VoxoraColors.textPrimary,
-        ),
-      ),
+      child: initials.isEmpty
+          ? Icon(
+              LucideIcons.user,
+              size: size * 0.5,
+              color: VoxoraColors.textSecondary,
+            )
+          : Text(
+              initials.toUpperCase(),
+              style: VoxoraTypography.monoSmall.copyWith(
+                fontSize: size * 0.36,
+                fontWeight: FontWeight.w600,
+                color: highlighted
+                    ? VoxoraColors.primary
+                    : VoxoraColors.textPrimary,
+              ),
+            ),
     );
 
     if (onTap == null) return avatar;

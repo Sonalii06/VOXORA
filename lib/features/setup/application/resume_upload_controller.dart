@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/mock/mock_services.dart';
 import '../../../core/mock/sample_data.dart';
+import '../../../core/services/interview_models.dart';
+import '../../../core/services/resume_picker.dart';
 import '../../../core/services/resume_repository.dart';
 
 /// View lifecycle phase for Screen 14 (Resume Upload).
@@ -53,10 +55,16 @@ final resumeUploadProvider =
       ResumeUploadController.new,
     );
 
+/// Metadata of the active resume, or `null` when there is none.
+final activeResumeProvider = Provider<ResumeProfile?>(
+  (ref) => ref.watch(resumeUploadProvider).details?.profile,
+);
+
 /// Controller driving resume load, simulated upload/parsing, removal, and errors.
 class ResumeUploadController extends Notifier<ResumeUploadState> {
   @override
   ResumeUploadState build() {
+    ref.watch(resumeRepositoryProvider);
     Future<void>.microtask(load);
     return ResumeUploadState(
       phase: ResumeUploadPhase.loading,
@@ -98,8 +106,58 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
     state = state.copyWith(roleTarget: trimmed);
   }
 
+  /// Lets the user choose a PDF, then uploads and analyses it.
+  Future<void> pickAndUpload() async {
+    final PickedDocument? file;
+    try {
+      file = await ref.read(resumePickerProvider)();
+    } on ResumeException catch (error) {
+      _fail(error.message);
+      return;
+    } catch (_) {
+      _fail('That file could not be opened. Try another PDF.');
+      return;
+    }
+    if (file == null) return;
+    if (file.bytes.length > _maxBytes) {
+      _fail('Resumes must be 5 MB or smaller.');
+      return;
+    }
+    state = state.copyWith(
+      phase: ResumeUploadPhase.uploading,
+      uploadStage: 'Uploading and reading your resume…',
+      clearError: true,
+    );
+    try {
+      final uploaded = await ref
+          .read(resumeRepositoryProvider)
+          .uploadResume(
+            fileName: file.name,
+            fileSizeKb: (file.bytes.length / 1024).ceil(),
+            roleTarget: state.roleTarget,
+            bytes: file.bytes,
+          );
+      state = state.copyWith(
+        phase: ResumeUploadPhase.ready,
+        details: uploaded,
+      );
+      ref.invalidate(dashboardOverviewProvider);
+    } on ResumeException catch (error) {
+      _fail(error.message);
+    } catch (_) {
+      _fail('Your resume could not be uploaded. Try again.');
+    }
+  }
+
+  static const int _maxBytes = 5 * 1024 * 1024;
+
+  void _fail(String message) => state = state.copyWith(
+    phase: ResumeUploadPhase.error,
+    errorMessage: message,
+  );
+
   Future<void> simulateUpload({
-    String fileName = 'Alex_Rivera_Resume_v2.pdf',
+    String fileName = 'Sample_Resume_v2.pdf',
     int fileSizeKb = 312,
   }) async {
     state = state.copyWith(
@@ -126,6 +184,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
         uploadProgress: 1.0,
         uploadStage: 'Completed',
       );
+      ref.invalidate(dashboardOverviewProvider);
     } catch (_) {
       state = state.copyWith(
         phase: ResumeUploadPhase.error,
@@ -142,6 +201,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
         clearDetails: true,
         clearError: true,
       );
+      ref.invalidate(dashboardOverviewProvider);
     } catch (_) {
       state = state.copyWith(
         phase: ResumeUploadPhase.error,

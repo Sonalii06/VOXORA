@@ -7,7 +7,8 @@ import 'voxora_typography.dart';
 /// Builds the VOXORA dark [ThemeData] grounded in tonal layering,
 /// hairline borders, and restrained elevation.
 abstract final class VoxoraTheme {
-  static ThemeData dark() {
+  /// Set [reduceMotion] to replace animated page transitions with cuts.
+  static ThemeData dark({bool reduceMotion = false}) {
     const colorScheme = ColorScheme(
       brightness: Brightness.dark,
       primary: VoxoraColors.primary,
@@ -99,8 +100,33 @@ abstract final class VoxoraTheme {
           ),
         ),
       ),
+      pageTransitionsTheme: reduceMotion
+          ? PageTransitionsTheme(
+              builders: {
+                for (final platform in TargetPlatform.values)
+                  platform: const _InstantPageTransitionsBuilder(),
+              },
+            )
+          : const PageTransitionsTheme(),
       splashColor: VoxoraColors.primary.withValues(alpha: 0.08),
       highlightColor: VoxoraColors.primary.withValues(alpha: 0.05),
     );
   }
+}
+
+/// Shows the incoming page immediately for users who prefer reduced motion.
+class _InstantPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _InstantPageTransitionsBuilder();
+
+  @override
+  Duration get transitionDuration => Duration.zero;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

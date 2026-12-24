@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 /// Shared formatting helpers for session durations, telemetry, and dates.
 abstract final class VoxoraFormatters {
   static final DateFormat _shortDate = DateFormat('MMM d, y');
+  static final DateFormat _monthDay = DateFormat('MMM d');
   static final DateFormat _shortDateTime = DateFormat('MMM d · HH:mm');
 
   /// Formats a [Duration] as `MM:SS` (or `HH:MM:SS` when >= 1 hour).
@@ -49,8 +50,14 @@ abstract final class VoxoraFormatters {
   /// Formats a score percentage (e.g., `84%`).
   static String percent(num value) => '${value.round()}%';
 
+  /// Formats a score, or a dash when the session was not evaluated.
+  static String score(int? value) => value == null ? '–' : percent(value);
+
   /// Formats a date as `Dec 20, 2026`.
   static String shortDate(DateTime dateTime) => _shortDate.format(dateTime);
+
+  /// Formats a date as `Dec 20` for chart axes.
+  static String monthDay(DateTime dateTime) => _monthDay.format(dateTime);
 
   /// Formats a timestamp as `Dec 20 · 18:30`.
   static String shortDateTime(DateTime dateTime) =>
