@@ -8,11 +8,17 @@ class ResumeDocumentDetails {
     required this.profile,
     required this.skills,
     required this.projects,
+    this.education = const [],
+    this.experience = const [],
   });
 
   final ResumeProfile profile;
   final List<String> skills;
   final List<ResumeProjectHighlight> projects;
+
+  /// One line per qualification.
+  final List<String> education;
+  final List<ResumeProjectHighlight> experience;
 }
 
 /// Concise project entry extracted from a candidate resume.

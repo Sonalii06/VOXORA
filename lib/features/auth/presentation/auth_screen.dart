@@ -14,6 +14,7 @@ import '../../../core/widgets/voxora_empty_state.dart';
 import '../../../core/widgets/voxora_notice.dart';
 import '../application/auth_validators.dart';
 import 'widgets/auth_layout.dart';
+import '../../../core/widgets/voxora_consent.dart';
 
 /// Which account form is shown.
 enum AuthMode {
@@ -48,6 +49,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final TextEditingController _password = TextEditingController();
   bool _busy = false;
   bool _isPasswordVisible = false;
+  bool _agreed = false;
   String? _error;
 
   /// Set when the next step happens in the user's inbox.
@@ -62,6 +64,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   Future<void> _submit() async {
     if (_busy || _formKey.currentState?.validate() != true) return;
+    if (widget.mode == AuthMode.signup && !_agreed) {
+      setState(
+        () => _error = 'Agree to the terms and privacy policy to continue.',
+      );
+      return;
+    }
     FocusScope.of(context).unfocus();
     setState(() {
       _busy = true;
@@ -190,11 +198,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 const SizedBox(height: VoxoraSpacing.md),
               ],
               if (mode == AuthMode.signup) ...[
-                const Text(
-                  'Your answers, resume, and repository details are sent to '
-                  'Google Gemini to write questions and feedback. You can '
-                  'delete your account and data at any time.',
-                  style: VoxoraTypography.bodySmall,
+                VoxoraConsentTile(
+                  text:
+                      'I have read and agree to the terms and privacy policy.',
+                  value: _agreed,
+                  onChanged: (value) => setState(() => _agreed = value),
                 ),
                 const SizedBox(height: VoxoraSpacing.md),
               ],

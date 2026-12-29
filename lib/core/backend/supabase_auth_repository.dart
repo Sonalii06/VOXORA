@@ -90,6 +90,8 @@ class SupabaseAuthRepository implements AuthRepository {
           email: email,
           password: password,
           emailRedirectTo: _redirectUrl,
+          // The form cannot be sent without agreeing to the terms.
+          data: {'terms_accepted_at': DateTime.now().toUtc().toIso8601String()},
         );
         return response.session == null;
       });
@@ -106,9 +108,12 @@ class SupabaseAuthRepository implements AuthRepository {
   });
 
   @override
-  Future<void> signOut() =>
-      // Local only, so signing out works offline and leaves other devices.
-      _guard(() => _auth.signOut(scope: SignOutScope.local));
+  Future<void> signOut({bool everywhere = false}) => _guard(
+    // The local scope works offline and leaves other devices signed in.
+    () => _auth.signOut(
+      scope: everywhere ? SignOutScope.global : SignOutScope.local,
+    ),
+  );
 
   @override
   Future<void> deleteAccount() => _guard(() async {

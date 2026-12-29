@@ -12,6 +12,7 @@ import '../services/session_history_repository.dart';
 import '../utils/request_id.dart';
 import 'backend_mappers.dart';
 import 'voxora_api.dart';
+import '../../core/services/practice_repository.dart';
 
 /// [InterviewEngine] whose questions and scores come from the server.
 class RemoteInterviewEngine implements InterviewEngine {
@@ -145,6 +146,8 @@ class SupabaseResumeRepository implements ResumeRepository {
   const SupabaseResumeRepository(this._client, this._api, this._userId);
 
   static const String _bucket = 'resumes';
+  static const String _wordType =
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 
   final SupabaseClient _client;
   final VoxoraApi _api;
@@ -173,16 +176,19 @@ class SupabaseResumeRepository implements ResumeRepository {
     Uint8List? bytes,
   }) async {
     if (bytes == null) {
-      throw const ResumeException('Choose a PDF to upload.');
+      throw const ResumeException('Choose a file to upload.');
     }
-    final path = '$_userId/${newRequestId()}.pdf';
+    final isPdf = fileName.toLowerCase().endsWith('.pdf');
+    final path = '$_userId/${newRequestId()}.${isPdf ? 'pdf' : 'docx'}';
     try {
       await _client.storage
           .from(_bucket)
           .uploadBinary(
             path,
             bytes,
-            fileOptions: const FileOptions(contentType: 'application/pdf'),
+            fileOptions: FileOptions(
+              contentType: isPdf ? 'application/pdf' : _wordType,
+            ),
           );
     } catch (_) {
       throw const ResumeException(
@@ -256,4 +262,94 @@ class BackendDashboardRepository implements DashboardRepository {
     final resume = await _resumes.fetchActiveResume();
     return DashboardSnapshot(resume: resume?.profile);
   }
+}
+
+/// [PracticeRepository] marked by the server.
+class SupabasePracticeRepository implements PracticeRepository {
+  const SupabasePracticeRepository(this._client, this._api, this._userId);
+
+  static const int _limit = 300;
+
+  final SupabaseClient _client;
+  final VoxoraApi _api;
+  final String _userId;
+
+  @override
+  bool get isAvailable => true;
+
+  @override
+  Future<List<PracticeAttempt>> fetchAttempts() async {
+    final rows = await _client
+        .from('practice_attempts')
+        .select()
+        .order('created_at', ascending: false)
+        .limit(_limit);
+    return List.unmodifiable(rows.map(BackendMappers.practice));
+  }
+
+  Future<PracticeAttempt> _call(String action, JsonMap body) =>
+      RemoteInterviewEngine._guard(() async {
+        final reply = await _api.call(action, body);
+        return BackendMappers.practice(reply['attempt'] as JsonMap);
+      });
+
+  @override
+  Future<PracticeAttempt> nextQuestion({
+    required String requestId,
+    required String topic,
+    required InterviewDifficulty difficulty,
+  }) => _call('start_practice', {
+    'request_id': requestId,
+    'topic': topic,
+    'difficulty': difficulty.name,
+  });
+
+  @override
+  Future<PracticeAttempt> retry({
+    required String requestId,
+    required String attemptId,
+  }) =>
+      _call('start_practice', {'request_id': requestId, 'retry_of': attemptId});
+
+  @override
+  Future<PracticeAttempt> submit({
+    required String attemptId,
+    required String answer,
+  }) => _call('answer_practice', {'attempt_id': attemptId, 'answer': answer});
+
+  @override
+  Future<void> clearHistory() =>
+      _client.from('practice_attempts').delete().eq('user_id', _userId);
+}
+
+/// Everything stored about the signed-in user. Row-level security limits each
+/// query to their own rows. Reads in pages, so long histories are complete.
+Future<Map<String, Object?>> readAccountData(SupabaseClient client) async {
+  const pageSize = 500;
+  Future<List<JsonMap>> all(String table, String columns, String order) async {
+    final rows = <JsonMap>[];
+    while (true) {
+      final page = await client
+          .from(table)
+          .select(columns)
+          .order(order)
+          .range(rows.length, rows.length + pageSize - 1);
+      rows.addAll(page);
+      if (page.length < pageSize) return rows;
+    }
+  }
+
+  return {
+    'exported_at': DateTime.now().toUtc().toIso8601String(),
+    'email': client.auth.currentUser?.email,
+    'profile': await all('profiles', '*', 'created_at'),
+    'resumes': await all('resumes', '*', 'created_at'),
+    'repositories': await all('repository_analyses', '*', 'created_at'),
+    'interviews': await all(
+      'interview_sessions',
+      '*, ${BackendMappers.sessionDetailColumns}',
+      'started_at',
+    ),
+    'practice': await all('practice_attempts', '*', 'created_at'),
+  };
 }

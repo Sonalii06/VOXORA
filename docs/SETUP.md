@@ -4,7 +4,7 @@ The app has two modes, chosen when it is built:
 
 | Mode | When | What works |
 |---|---|---|
-| Demo | No backend settings | Fixed practice questions, voice or typing, no scoring, no accounts. Sample data is labelled. |
+| Demo | No backend settings (release builds also need `--dart-define=DEMO=true`) | Fixed practice questions, voice or typing, no scoring, no accounts. Sample data is labelled. |
 | Full | `config/voxora.json` supplied | Accounts, sync, AI questions, evaluation, resume and repository analysis |
 
 ## 1. Server settings (once per Supabase project)

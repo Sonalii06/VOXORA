@@ -38,7 +38,19 @@ keyAlias=voxora
 keyPassword=...
 ```
 
-Release builds now use this key automatically. For Google Play:
+Release builds now use this key automatically.
+
+To sign GitHub builds too, add two repository secrets under **Settings >
+Secrets and variables > Actions** (use the same password for store and key):
+`ANDROID_KEYSTORE_PASSWORD`, and `ANDROID_KEYSTORE_BASE64`, which this copies:
+
+```
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("C:\keys\voxora-release.jks")) | Set-Clipboard
+```
+
+Every build then has the same signature and updates in place.
+
+For Google Play:
 
 ```
 flutter build appbundle --release --dart-define-from-file=config/voxora.json

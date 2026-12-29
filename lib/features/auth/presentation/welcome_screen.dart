@@ -25,7 +25,6 @@ class WelcomeScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: VoxoraColors.background,
       body: VoxoraPageBody(
-        glow: true,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= VoxoraBreakpoints.expanded;
@@ -52,10 +51,8 @@ class WelcomeScreen extends StatelessWidget {
                   SizedBox(height: isWide ? 72 : VoxoraSpacing.xl),
                   _Hero(isWide: isWide),
                   SizedBox(height: isWide ? 56 : VoxoraSpacing.xxl),
-                  const _Facts(),
+                  _Exchange(isWide: isWide),
                   SizedBox(height: isWide ? 96 : 56),
-                  const Text('01 / HOW IT WORKS', style: _eyebrow),
-                  const SizedBox(height: VoxoraSpacing.md),
                   const Text(
                     'An interviewer that listens.',
                     style: VoxoraTypography.displaySmall,
@@ -75,8 +72,6 @@ class WelcomeScreen extends StatelessWidget {
   }
 }
 
-const TextStyle _eyebrow = VoxoraTypography.eyebrow;
-
 class _Hero extends StatelessWidget {
   const _Hero({required this.isWide});
 
@@ -87,8 +82,6 @@ class _Hero extends StatelessWidget {
     final copy = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text('VIVA AND PLACEMENT PRACTICE', style: _eyebrow),
-        const SizedBox(height: VoxoraSpacing.md),
         // Narrow enough that every word gets its own line.
         ConstrainedBox(
           constraints: BoxConstraints(maxWidth: isWide ? 420 : 300),
@@ -141,16 +134,38 @@ class _Hero extends StatelessWidget {
   }
 }
 
-/// Facts about the product, not usage claims.
-class _Facts extends StatelessWidget {
-  const _Facts();
+/// What a follow-up sounds like, instead of a claim about it.
+class _Exchange extends StatelessWidget {
+  const _Exchange({required this.isWide});
+
+  final bool isWide;
+
+  static const List<(bool, String)> _lines = [
+    (true, 'What does the TLB do?'),
+    (false, 'It caches page table entries, so most lookups skip memory.'),
+    (true, 'So what has to happen to it on a context switch?'),
+  ];
 
   @override
-  Widget build(BuildContext context) => const VoxoraStatStrip(
-    tiles: [
-      VoxoraTelemetryTile(label: 'Formats', value: '4'),
-      VoxoraTelemetryTile(label: 'Criteria', value: '6'),
-      VoxoraTelemetryTile(label: 'Follow-ups', value: 'LIVE', highlight: true),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      const Text('An example', style: VoxoraTypography.bodySmall),
+      for (final (isVoxora, line) in _lines)
+        Padding(
+          padding: EdgeInsets.only(
+            top: VoxoraSpacing.md,
+            left: isVoxora ? 0 : (isWide ? 120 : VoxoraSpacing.xl),
+          ),
+          child: Text(
+            line,
+            semanticsLabel: '${isVoxora ? 'VOXORA' : 'You'}: $line',
+            style: VoxoraTypography.headlineMedium.copyWith(
+              fontSize: isWide ? 34 : 24,
+              color: isVoxora ? VoxoraColors.primary : VoxoraColors.textPrimary,
+            ),
+          ),
+        ),
     ],
   );
 }
@@ -158,24 +173,20 @@ class _Facts extends StatelessWidget {
 class _Features extends StatelessWidget {
   const _Features({required this.isWide});
 
-  static const List<(IconData, String, String)> _items = [
+  static const List<(String, String)> _items = [
     (
-      LucideIcons.mic,
       'Answer out loud',
       'Questions are spoken to you, and you reply in your own voice.',
     ),
     (
-      LucideIcons.gitMerge,
       'Follow-ups that listen',
       'The next question depends on what you just said.',
     ),
     (
-      LucideIcons.fileText,
       'About your own work',
       'Add your resume or a GitHub repository and defend what is in it.',
     ),
     (
-      LucideIcons.clipboardCheck,
       'Feedback on every answer',
       'Six scored criteria, with a stronger version of each answer.',
     ),
@@ -187,7 +198,7 @@ class _Features extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        for (final (index, (icon, title, text)) in _items.indexed)
+        for (final (index, (title, text)) in _items.indexed)
           DecoratedBox(
             decoration: const BoxDecoration(
               border: Border(top: BorderSide(color: VoxoraColors.border)),
@@ -230,8 +241,6 @@ class _Features extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const SizedBox(width: VoxoraSpacing.sm),
-                  Icon(icon, size: 20, color: VoxoraColors.textMuted),
                 ],
               ),
             ),
@@ -250,7 +259,7 @@ class _Formats extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      const Text('02 / PICK YOUR ROUND', style: _eyebrow),
+      const Text('Four kinds of round', style: VoxoraTypography.displaySmall),
       const SizedBox(height: VoxoraSpacing.lg),
       LayoutBuilder(
         builder: (context, constraints) => VoxoraStatStrip(

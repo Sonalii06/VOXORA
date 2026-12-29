@@ -2,7 +2,10 @@ import { RUBRIC } from "./prompts.ts";
 import {
   type Answer,
   ApiError,
+  type Education,
   type Evaluation,
+  type Experience,
+  type PracticeMarking,
   type Project,
   type Question,
 } from "./types.ts";
@@ -90,6 +93,7 @@ export function parseEvaluation(
       score,
       feedback: text,
       stronger_answer: cleanText(item.stronger_answer, 3000),
+      missing_concepts: cleanList(item.missing_concepts, 5, 120),
     });
   }
 
@@ -104,6 +108,19 @@ export function parseEvaluation(
   };
 }
 
+export function parseMarking(value: unknown): PracticeMarking {
+  const json = asObject(value);
+  const score = asScore(json.score);
+  const feedback = cleanText(json.feedback, 2000);
+  if (score === null || !feedback) throw invalidAi();
+  return {
+    score,
+    feedback,
+    stronger_answer: cleanText(json.stronger_answer, 3000),
+    missing_concepts: cleanList(json.missing_concepts, 5, 120),
+  };
+}
+
 export function parseResume(value: unknown) {
   const json = asObject(value);
   if (typeof json.is_resume !== "boolean") throw invalidAi();
@@ -113,11 +130,34 @@ export function parseResume(value: unknown) {
       ? [{ title, stack: cleanText(p.stack, 200), summary: cleanText(p.summary, 600) }]
       : [];
   }).slice(0, 8);
+  const education: Education[] = asArray(json.education).map(asObject).flatMap((e) => {
+    const institution = cleanText(e.institution, 160);
+    return institution
+      ? [{
+        institution,
+        qualification: cleanText(e.qualification, 160),
+        period: cleanText(e.period, 60),
+      }]
+      : [];
+  }).slice(0, 6);
+  const experience: Experience[] = asArray(json.experience).map(asObject).flatMap((e) => {
+    const organisation = cleanText(e.organisation, 160);
+    return organisation
+      ? [{
+        organisation,
+        role: cleanText(e.role, 120),
+        period: cleanText(e.period, 60),
+        summary: cleanText(e.summary, 600),
+      }]
+      : [];
+  }).slice(0, 8);
   return {
     isResume: json.is_resume,
     summary: cleanText(json.summary, 1000),
     skills: cleanList(json.skills, 40, 60),
     projects,
+    education,
+    experience,
   };
 }
 

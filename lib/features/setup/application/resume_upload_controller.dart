@@ -103,7 +103,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
     state = state.copyWith(roleTarget: trimmed);
   }
 
-  /// Lets the user choose a PDF, then uploads and analyses it.
+  /// Lets the user choose a PDF or Word file, then uploads and analyses it.
   Future<void> pickAndUpload() async {
     final PickedDocument? file;
     try {
@@ -112,7 +112,7 @@ class ResumeUploadController extends Notifier<ResumeUploadState> {
       _fail(error.message);
       return;
     } catch (_) {
-      _fail('That file could not be opened. Try another PDF.');
+      _fail('That file could not be opened. Try another file.');
       return;
     }
     if (file == null) return;

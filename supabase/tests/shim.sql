@@ -1,6 +1,8 @@
 -- Minimal stand-ins for Supabase-managed objects, for plain PostgreSQL only.
-create role anon nologin; create role authenticated nologin;
-create role service_role nologin bypassrls;
+do $$ begin
+  create role anon nologin; create role authenticated nologin;
+  create role service_role nologin bypassrls;
+exception when duplicate_object then null; end $$;
 create schema auth; create schema storage; create schema extensions;
 create table auth.users (id uuid primary key default gen_random_uuid(), email text);
 create function auth.uid() returns uuid language sql stable as

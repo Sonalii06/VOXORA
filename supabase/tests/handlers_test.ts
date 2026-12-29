@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { strToU8, zipSync } from "npm:fflate@0.8.2";
+import { docxText } from "../functions/voxora/docx.ts";
 import { GeminiProvider } from "../functions/voxora/gemini.ts";
 import { chooseFiles, parseRepositoryUrl, readRepository } from "../functions/voxora/github.ts";
 import { type Deps, handle } from "../functions/voxora/handlers.ts";
@@ -8,6 +10,7 @@ import {
   type Answer,
   ApiError,
   type Evaluation,
+  type PracticeAttempt,
   type Question,
   type Repository,
   type Resume,
@@ -28,6 +31,7 @@ class MemoryStore implements Store {
   repositories: (Repository & { user_id: string })[] = [];
   files = new Map<string, Uint8Array>();
   deleted: string[] = [];
+  practice: PracticeAttempt[] = [];
 
   consumeQuota(_: string, limit: number) {
     if (this.quota >= limit) return Promise.resolve(false);
@@ -103,6 +107,37 @@ class MemoryStore implements Store {
     this.repositories.push(saved);
     return Promise.resolve(saved);
   }
+  findPractice(user: string, request: string) {
+    return Promise.resolve(
+      this.practice.find((p) => p.user_id === user && p.request_id === request) ?? null,
+    );
+  }
+  getPractice(user: string, id: string) {
+    return Promise.resolve(this.practice.find((p) => p.user_id === user && p.id === id) ?? null);
+  }
+  recentPracticePrompts(user: string, topic: string) {
+    return Promise.resolve(
+      this.practice.filter((p) => p.user_id === user && p.topic === topic).map((p) => p.prompt),
+    );
+  }
+  addPractice(a: Parameters<Store["addPractice"]>[0]) {
+    const saved: PracticeAttempt = {
+      ...a,
+      id: crypto.randomUUID(),
+      answer: "",
+      score: null,
+      feedback: "",
+      stronger_answer: "",
+      missing_concepts: [],
+      created_at: "",
+      answered_at: null,
+    };
+    this.practice.push(saved);
+    return Promise.resolve(saved);
+  }
+  async markPractice(user: string, id: string, result: Parameters<Store["markPractice"]>[2]) {
+    Object.assign((await this.getPractice(user, id))!, result);
+  }
   deleteAccount(user: string) {
     this.deleted.push(user);
     return Promise.resolve();
@@ -130,7 +165,13 @@ const evaluation = (score = 70) => ({
   strengths: ["Clear"],
   improvements: ["Depth"],
   rubric: RUBRIC.map((dimension, i) => ({ dimension, score: score + i, rationale: "because" })),
-  answers: [{ number: 1, score, feedback: "ok", stronger_answer: "better" }],
+  answers: [{
+    number: 1,
+    score,
+    feedback: "ok",
+    stronger_answer: "better",
+    missing_concepts: ["TLB", "tlb", " "],
+  }],
 });
 
 function setup(replies: unknown[], userId = ALICE, store = new MemoryStore(), dailyLimit = 50) {
@@ -199,6 +240,7 @@ Deno.test("runs a full interview and derives the score from the rubric", async (
   assert.equal(finished.session.duration_seconds, 90);
   // Mean of 70..75 = 72.5, not a number supplied by the model.
   assert.equal(store.evaluations.get(first.session.id)!.overall_score, 73);
+  assert.deepEqual(store.evaluations.get(first.session.id)!.answers[0].missing_concepts, ["TLB"]);
 });
 
 Deno.test("retrying start or answer never duplicates work", async () => {
@@ -257,8 +299,8 @@ Deno.test("skipping everything produces no evaluation", async () => {
 Deno.test("feedback for skipped or unknown questions is discarded", async () => {
   const invented = evaluation();
   invented.answers.push(
-    { number: 2, score: 90, feedback: "x", stronger_answer: "" },
-    { number: 9, score: 90, feedback: "x", stronger_answer: "" },
+    { number: 2, score: 90, feedback: "x", stronger_answer: "", missing_concepts: [] },
+    { number: 9, score: 90, feedback: "x", stronger_answer: "", missing_concepts: [] },
   );
   const { call, store } = setup([question("Q1"), question("Q2"), invented]);
   const first = await call(start());
@@ -281,6 +323,8 @@ Deno.test("users cannot touch each other's data", async () => {
     summary: "",
     skills: [],
     projects: [],
+    education: [],
+    experience: [],
     error_code: null,
   });
   const bob = setup([], BOB, store);
@@ -328,7 +372,7 @@ Deno.test("resumes: only real PDFs that are resumes are stored", async () => {
 
   const fake = setup([]);
   fake.store.files.set(path, new TextEncoder().encode("MZ not a pdf"));
-  await rejects(fake.call(body), "not_a_pdf");
+  await rejects(fake.call(body), "unsupported_file");
   assert.equal(fake.store.files.size, 0);
 
   const letter = setup([{ ...good, is_resume: false }]);
@@ -397,10 +441,86 @@ Deno.test("Gemini: request shape, retries, and failures", async () => {
   assert.ok(!ok.sent[0].url.includes("key"));
   assert.equal(ok.sent[0].init.headers["x-goog-api-key"], "key");
   assert.deepEqual(await run([new Response("", { status: 503 }), Response.json(body("{}"))]).result, {});
-  const older = run([new Response("", { status: 400 }), Response.json(body("{}"))]);
-  await older.result;
-  assert.ok(older.sent[1].init.body.includes("responseJsonSchema"));
+  const config = ok.sent.length === 1 && JSON.parse(ok.sent[0].init.body).generationConfig;
+  assert.deepEqual(config, {
+    responseMimeType: "application/json",
+    responseJsonSchema: request.schema,
+  });
   await rejects(run([new Response("", { status: 429 })]).result, "ai_busy");
   await rejects(run([Response.json(body("not json"))]).result, "ai_invalid");
   await rejects(new GeminiProvider(undefined, "m").generateJson(request), "ai_not_configured");
+});
+
+const word = (xml: string, name = "word/document.xml") => zipSync({ [name]: strToU8(xml) });
+
+Deno.test("Word resumes: text is read, and anything else is refused", async () => {
+  const xml = "<w:p><w:t>Asha</w:t></w:p><w:p><w:t>C &amp;amp; R&amp;D</w:t><w:tab/><w:t>2025</w:t></w:p>";
+  assert.equal(docxText(word(xml)), "Asha\nC &amp; R&D\t2025");
+  assert.equal(docxText(word("x", "xl/workbook.xml")), null);
+  assert.equal(docxText(strToU8("PK not a zip")), null);
+  assert.equal(docxText(word("a".repeat(5_000_001))), null);
+
+  const path = `${ALICE}/cv.docx`;
+  const { call, store, ai } = setup([{
+    is_resume: true,
+    summary: "s",
+    skills: [],
+    projects: [],
+    education: [{ institution: "SRM", qualification: "B.Tech", period: "2023-27" }, { institution: " " }],
+    experience: [{ organisation: "Acme", role: "Intern", period: "2025", summary: "Built APIs" }],
+  }]);
+  store.files.set(path, word(xml));
+  const { resume } = await call({ action: "analyze_resume", storage_path: path, file_name: "cv.docx" });
+  assert.equal(resume.education.length, 1);
+  assert.equal(resume.experience[0].organisation, "Acme");
+  assert.equal(ai.requests[0].pdf, undefined);
+  assert.match(ai.requests[0].prompt, /Asha/);
+});
+
+const practice = (extra: Record<string, unknown> = {}) => ({
+  action: "start_practice",
+  request_id: "30000000-0000-4000-8000-000000000001",
+  topic: "Operating Systems",
+  difficulty: "foundational",
+  ...extra,
+});
+const marking = { score: 64, feedback: "Partly right.", stronger_answer: "x", missing_concepts: ["Thrashing"] };
+
+Deno.test("practice: ask, mark once, then retry the same question", async () => {
+  const { call, store, ai } = setup([question("What is paging?"), marking, question("What is a mutex?")]);
+  const { attempt } = await call(practice());
+  assert.equal(attempt.score, null);
+  assert.equal((await call(practice())).attempt.id, attempt.id); // safe to repeat
+  await rejects(call({ action: "answer_practice", attempt_id: attempt.id, answer: " " }), "empty_answer");
+  const marked = await call({ action: "answer_practice", attempt_id: attempt.id, answer: "Fixed-size blocks" });
+  assert.equal(marked.attempt.score, 64);
+  assert.deepEqual(marked.attempt.missing_concepts, ["Thrashing"]);
+  const again = await call({ action: "answer_practice", attempt_id: attempt.id, answer: "changed" });
+  assert.equal(again.attempt.answer, "Fixed-size blocks");
+
+  const retry = await call(practice({
+    request_id: "30000000-0000-4000-8000-000000000002",
+    retry_of: attempt.id,
+  }));
+  assert.equal(retry.attempt.prompt, "What is paging?");
+  assert.equal(ai.requests.length, 2);
+  await call(practice({ request_id: "30000000-0000-4000-8000-000000000003" }));
+  assert.match(ai.requests[2].prompt, /already_asked[\s\S]*What is paging/);
+  assert.equal(store.practice.length, 3);
+});
+
+Deno.test("practice: failures save nothing and users are kept apart", async () => {
+  const store = new MemoryStore();
+  const alice = setup([question("Q"), aiDown(), { ...marking, score: "high" }, { ...marking, score: 101 }], ALICE, store);
+  const { attempt } = await alice.call(practice());
+  const body = { action: "answer_practice", attempt_id: attempt.id, answer: "a" };
+  await rejects(alice.call(body), "ai_failed");
+  await rejects(alice.call(body), "ai_invalid");
+  assert.equal(store.practice[0].answered_at, null);
+  const bob = setup([], BOB, store);
+  await rejects(bob.call(body), "question_not_found");
+  await rejects(
+    bob.call(practice({ request_id: "30000000-0000-4000-8000-000000000009", retry_of: attempt.id })),
+    "question_not_found",
+  );
 });

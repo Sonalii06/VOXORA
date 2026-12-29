@@ -47,7 +47,6 @@ class OnboardingScreen extends ConsumerWidget {
                 const VoxoraWordmark(),
                 const SizedBox(height: VoxoraSpacing.xl),
                 const VoxoraPageTitle(
-                  eyebrow: '01 / 02  YOU',
                   title: "Let's get to know you",
                   subtitle:
                       'Only your name is needed. You can change this any time.',

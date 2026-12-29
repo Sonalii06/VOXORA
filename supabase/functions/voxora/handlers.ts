@@ -1,6 +1,9 @@
+import { docxText } from "./docx.ts";
 import { parseRepositoryUrl, readRepository, type RepositorySource } from "./github.ts";
 import {
   evaluationRequest,
+  markingRequest,
+  practiceQuestionRequest,
   questionRequest,
   repositoryRequest,
   resumeRequest,
@@ -19,6 +22,7 @@ import {
   cleanText,
   invalidAi,
   parseEvaluation,
+  parseMarking,
   parseQuestion,
   parseRepository,
   parseResume,
@@ -229,19 +233,28 @@ async function analyzeResume(deps: Deps, body: Body) {
   if (!path.startsWith(`${deps.userId}/`) || path.includes("..")) {
     throw new ApiError(403, "forbidden", "That file does not belong to you.");
   }
-  const pdf = await deps.store.downloadResume(path);
-  if (!pdf) throw new ApiError(404, "file_not_found", "The upload was not found. Upload it again.");
+  const file = await deps.store.downloadResume(path);
+  if (!file) throw new ApiError(404, "file_not_found", "The upload was not found. Upload it again.");
   const reject = async (code: string, message: string) => {
     await deps.store.removeFile(path);
     return new ApiError(422, code, message);
   };
-  if (pdf.length > 5_242_880) throw await reject("file_too_large", "Resumes must be 5 MB or smaller.");
-  if (new TextDecoder().decode(pdf.subarray(0, 5)) !== "%PDF-") {
-    throw await reject("not_a_pdf", "That file is not a readable PDF.");
+  if (file.length > 5_242_880) {
+    throw await reject("file_too_large", "Resumes must be 5 MB or smaller.");
+  }
+  // Decided by the file's contents, never by its name or declared type.
+  const isPdf = new TextDecoder().decode(file.subarray(0, 5)) === "%PDF-";
+  const text = isPdf ? null : docxText(file);
+  if (!isPdf && !text) {
+    throw await reject("unsupported_file", "That file is not a readable PDF or Word document.");
   }
   let parsed;
   try {
-    parsed = await ask(deps, resumeRequest(pdf), parseResume);
+    parsed = await ask(
+      deps,
+      resumeRequest(text ? { text } : { pdf: file }),
+      parseResume,
+    );
   } catch (error) {
     // The client uploads again on retry, so do not leave an orphaned file.
     await deps.store.removeFile(path);
@@ -250,19 +263,21 @@ async function analyzeResume(deps: Deps, body: Body) {
   if (!parsed.isResume) {
     throw await reject("not_a_resume", "That document does not look like a resume.");
   }
-  if (parsed.skills.length === 0 && parsed.projects.length === 0) {
-    throw await reject("nothing_found", "No skills or projects could be read from that resume.");
+  if (!parsed.skills.length && !parsed.projects.length && !parsed.experience.length) {
+    throw await reject("nothing_found", "Nothing useful could be read from that resume.");
   }
   return {
     resume: await deps.store.saveResume(deps.userId, {
       file_name: cleanText(body.file_name, 200) || "Resume.pdf",
       storage_path: path,
-      file_size_bytes: pdf.length,
+      file_size_bytes: file.length,
       role_target: cleanText(body.role_target, 100),
       status: "ready",
       summary: parsed.summary,
       skills: parsed.skills,
       projects: parsed.projects,
+      education: parsed.education,
+      experience: parsed.experience,
       error_code: null,
     }),
   };
@@ -296,6 +311,73 @@ async function analyzeRepository(deps: Deps, body: Body) {
   };
 }
 
+/** Sets the next question, or repeats an earlier one with `retry_of`. */
+async function startPractice(deps: Deps, body: Body) {
+  const requestId = uuid(body, "request_id");
+  const existing = await deps.store.findPractice(deps.userId, requestId);
+  if (existing) return { attempt: existing };
+
+  const retryOf = optionalUuid(body, "retry_of");
+  if (retryOf) {
+    const earlier = await deps.store.getPractice(deps.userId, retryOf);
+    if (!earlier) throw new ApiError(404, "question_not_found", "That question was not found.");
+    const { topic, difficulty, prompt, hint } = earlier;
+    return {
+      attempt: await deps.store.addPractice({
+        user_id: deps.userId,
+        request_id: requestId,
+        topic,
+        difficulty,
+        prompt,
+        hint,
+      }),
+    };
+  }
+
+  const topic = cleanText(body.topic, 120);
+  if (!topic) throw badRequest("topic is required");
+  const difficulty = oneOf(body, "difficulty", ["foundational", "intermediate", "rigorous"]);
+  const question = await ask(
+    deps,
+    practiceQuestionRequest(
+      topic,
+      difficulty,
+      await deps.store.recentPracticePrompts(deps.userId, topic),
+    ),
+    parseQuestion,
+  );
+  return {
+    attempt: await deps.store.addPractice({
+      user_id: deps.userId,
+      request_id: requestId,
+      topic,
+      difficulty,
+      prompt: question.prompt,
+      hint: question.hint,
+    }),
+  };
+}
+
+async function answerPractice(deps: Deps, body: Body) {
+  const id = uuid(body, "attempt_id");
+  const attempt = await deps.store.getPractice(deps.userId, id);
+  if (!attempt) throw new ApiError(404, "question_not_found", "That question was not found.");
+  if (attempt.answered_at) return { attempt };
+  const answer = cleanText(body.answer, 8000);
+  if (!answer) throw new ApiError(400, "empty_answer", "Say or type an answer first.");
+  const marking = await ask(
+    deps,
+    markingRequest(attempt.topic, attempt.prompt, answer),
+    parseMarking,
+  );
+  await deps.store.markPractice(deps.userId, id, {
+    ...marking,
+    answer,
+    answered_at: deps.now().toISOString(),
+  });
+  return { attempt: await deps.store.getPractice(deps.userId, id) };
+}
+
 async function deleteAccount(deps: Deps, body: Body) {
   if (body.confirm !== "DELETE") throw badRequest("confirm is required");
   await deps.store.deleteAccount(deps.userId);
@@ -313,6 +395,8 @@ const ACTIONS: Record<string, (deps: Deps, body: Body) => Promise<unknown>> = {
   analyze_resume: analyzeResume,
   delete_resume: deleteResume,
   analyze_repository: analyzeRepository,
+  start_practice: startPractice,
+  answer_practice: answerPractice,
   delete_account: deleteAccount,
 };
 

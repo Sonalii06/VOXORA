@@ -49,6 +49,7 @@ JsonMap _session({String status = 'evaluated', Object? evaluation}) => {
         'score': 64,
         'feedback': 'Go deeper',
         'stronger_answer': 'Say more',
+        'missing_concepts': ['Paging'],
       },
     },
   ],
@@ -77,6 +78,7 @@ void main() {
     expect(record.rubric.map((r) => r.label), ['A', 'B']);
     expect(record.answers.map((a) => a.question), ['What?', 'Why?']);
     expect(record.answers.first.score, 64);
+    expect(record.answers.first.missingConcepts, ['Paging']);
     expect(record.answers.last.answer, isNull);
     expect(record.answers.last.isFollowUp, isTrue);
     expect(record.questionsAnswered, 1);
@@ -94,6 +96,37 @@ void main() {
       BackendMappers.session(_session(status: 'in_progress')).status,
       SessionStatus.inProgress,
     );
+  });
+
+  test('maps practice attempts before and after marking', () {
+    final open = BackendMappers.practice({
+      'id': 'p1',
+      'topic': 'DBMS',
+      'difficulty': 'rigorous',
+      'prompt': 'What is a deadlock?',
+      'hint': null,
+      'answer': null,
+      'score': null,
+      'missing_concepts': <String>[],
+      'created_at': '2026-12-29T10:00:00Z',
+    });
+    expect(open.isMarked, isFalse);
+    expect(open.difficulty, InterviewDifficulty.rigorous);
+
+    final marked = BackendMappers.practice({
+      'id': 'p1',
+      'topic': 'DBMS',
+      'difficulty': 'rigorous',
+      'prompt': 'What is a deadlock?',
+      'answer': 'Two transactions waiting on each other.',
+      'score': 60,
+      'feedback': 'Name the four conditions.',
+      'stronger_answer': 'A cycle of waits.',
+      'missing_concepts': ['Hold and wait'],
+      'created_at': '2026-12-29T10:00:00Z',
+    });
+    expect(marked.isCorrect, isTrue);
+    expect(marked.missingConcepts, ['Hold and wait']);
   });
 
   test('profiles survive the round trip to the database', () {

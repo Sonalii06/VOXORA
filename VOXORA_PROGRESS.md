@@ -53,36 +53,51 @@ Flutter app ── reads own rows (row-level security) ──> Supabase PostgreS
 - Users can read their results but only the server can write them, so a score
   cannot be forged from the app.
 
+## Version 1.2 (29 December 2026)
+
+- Practice mode: one question at a time, marked straight away, with history
+  and progress per topic. Two new server actions and one table.
+- Word resumes; experience and education shown; missing concepts per answer.
+- Privacy policy, terms, agreement at sign-up, consent before the first answer.
+- Data download, log out everywhere, speaking speed, read-aloud switch.
+- Release builds without server settings refuse to start in demo mode.
+- Design pass: grid, glow, decorative labels, pills, and non-tappable boxes
+  removed.
+
+Status against the 16-section checklist: docs/PRODUCTION_CHECKLIST.md.
+
 ## Test results
 
 | Check | Result |
 |---|---|
 | `flutter analyze` | No issues |
-| `flutter test` | 135 passed |
-| Server tests (`deno test`) | 17 passed |
-| Database security tests (PostgreSQL 16) | 32 passed |
+| `flutter test` | 144 passed |
+| Server tests (`deno test`) | 20 passed |
+| Database security tests (PostgreSQL 16) | 37 passed |
 | User isolation on the live database | Passed, then rolled back |
 | `flutter build web --release` | Succeeded, demo and full |
 | Dart code compiled to Android machine code (arm64, arm, x64) | Succeeded, with the backend address inside |
 | Android icons, themes, and splash compiled with `aapt2` | Succeeded |
 | `flutter build apk` / `appbundle` | Succeeded on GitHub, run 51599116067, commit 09b219b |
 | Android emulator (API 35) | Installs, opens, and stays open for 25 seconds with no crash |
-| Real Android phone | First build opened; sign-up, email link, and login worked. Interview blocked by the missing key. Redesign **not tested** |
-| Real Gemini request | **Not tested**: no key yet |
+| Real Android phone | First build opened; sign-up, email link, and login worked. Version 1.2 **not tested** |
+| Real AI interview on the live server | Worked on 28 December 2026: questions, answers, six rubric scores (version 1.1) |
+| Version 1.2 on the live server | **Not tested** until the new migration and function are deployed |
 | Windows | **Not tested**. The script passes a Windows PowerShell 5.1 compatibility check and runs in PowerShell 7 on Linux |
 
 ## Needed from the owner
 
-1. `GEMINI_API_KEY` as an Edge Function secret
-2. Site URL and redirect URLs in Supabase Authentication (docs/SETUP.md)
-3. A test on a real phone (docs/ANDROID_TESTING.md)
+1. Approval to apply `20261229000100_practice_and_resume_details.sql` and deploy
+   the `voxora` function. Do this **before** installing a 1.2 build: the app
+   reads the new columns.
+2. A test on a real phone (docs/ANDROID_TESTING.md)
 
 ## Known limitations
 
 - Speech recognition uses the device's own service. In browsers it works best
   in Chrome and Edge; elsewhere answers may have to be typed.
 - Only text is evaluated. Tone, accent, and pace are not.
-- PDF resumes only; public GitHub repositories only, up to 14 key files read.
+- Public GitHub repositories only, up to 14 key files read.
 - No Google sign-in, push notifications, or light theme.
 - Tablets below 1100 wide use the phone navigation bar.
 - The built-in email sender allows about two emails an hour. "Confirm email" is
@@ -93,7 +108,8 @@ Flutter app ── reads own rows (row-level security) ──> Supabase PostgreS
 
 ## Next steps
 
-1. Install the APK from the GitHub run
-2. Add the Gemini key and work through docs/ANDROID_TESTING.md on a phone
+1. Deploy the server part, then install the APK from the GitHub run
+2. Work through docs/ANDROID_TESTING.md on a phone
 3. Fix what that finds, then create the release key and the Play AAB
-4. Before inviting users: paid Gemini tier, custom email sender, privacy policy
+4. Before inviting users: paid Gemini tier, custom email sender, legal
+   review of the policies. Full list: docs/PRODUCTION_CHECKLIST.md

@@ -23,6 +23,8 @@ import '../../setup/application/session_setup_controller.dart';
 import 'widgets/microphone_check.dart';
 import '../../../core/widgets/voxora_page.dart';
 import '../../../core/widgets/dots/dot_glyph.dart';
+import '../../../core/state/consent_controller.dart';
+import '../../../core/widgets/voxora_consent.dart';
 
 /// Screen 17 — Interview Briefing and microphone readiness check.
 class BriefingScreen extends ConsumerWidget {
@@ -32,6 +34,7 @@ class BriefingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final setup = ref.watch(sessionSetupProvider);
     final isDemo = ref.watch(interviewEngineProvider).isDemo;
+    final hasConsent = isDemo || (ref.watch(consentProvider).value ?? false);
 
     return Scaffold(
       backgroundColor: VoxoraColors.background,
@@ -61,11 +64,23 @@ class BriefingScreen extends ConsumerWidget {
               const SizedBox(height: VoxoraSpacing.md),
               _ExpectationsCard(setup: setup),
               const SizedBox(height: VoxoraSpacing.lg),
+              if (!hasConsent) ...[
+                VoxoraConsentTile(
+                  text:
+                      'I agree that my microphone is used while I answer, and '
+                      'that my answers are sent to Google Gemini to be marked.',
+                  value: false,
+                  onChanged: (_) => ref.read(consentProvider.notifier).agree(),
+                ),
+                const SizedBox(height: VoxoraSpacing.md),
+              ],
               VoxoraButton(
                 label: 'Start interview',
                 icon: LucideIcons.play,
                 expand: true,
-                onPressed: () => context.go(AppRoutes.interview),
+                onPressed: hasConsent
+                    ? () => context.go(AppRoutes.interview)
+                    : null,
               ),
               const SizedBox(height: VoxoraSpacing.md),
             ],

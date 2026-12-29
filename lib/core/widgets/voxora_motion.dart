@@ -1,7 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/voxora_colors.dart';
-
 /// Fades and lifts its child in once, slightly later for each [order].
 class Reveal extends StatelessWidget {
   const Reveal({super.key, this.order = 0, required this.child});
@@ -59,46 +57,4 @@ class _PressScaleState extends State<PressScale> {
       child: widget.child,
     ),
   );
-}
-
-/// Short `+` marks where structural grid lines meet.
-class CornerMarks extends StatelessWidget {
-  const CornerMarks({
-    super.key,
-    required this.child,
-    this.color = VoxoraColors.borderStrong,
-  });
-
-  final Widget child;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) =>
-      CustomPaint(foregroundPainter: _CornerPainter(color), child: child);
-}
-
-class _CornerPainter extends CustomPainter {
-  const _CornerPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 1.4;
-    for (final corner in [
-      Offset.zero,
-      size.topRight(Offset.zero),
-      size.bottomLeft(Offset.zero),
-      size.bottomRight(Offset.zero),
-    ]) {
-      canvas
-        ..drawLine(corner.translate(-5, 0), corner.translate(5, 0), paint)
-        ..drawLine(corner.translate(0, -5), corner.translate(0, 5), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_CornerPainter old) => old.color != color;
 }

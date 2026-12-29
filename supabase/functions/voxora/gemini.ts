@@ -25,18 +25,7 @@ export class GeminiProvider implements AiProvider {
     if (!this.apiKey) {
       throw new ApiError(503, "ai_not_configured", "The AI provider has not been set up yet.");
     }
-    // Current request shape first; the older field names are a fallback for
-    // models that have not adopted it.
-    let response = await this.send(request, {
-      responseFormat: { text: { mimeType: "application/json", schema: request.schema } },
-    });
-    if (response.status === 400) {
-      console.warn("gemini_schema_fallback", (await response.text()).slice(0, 300));
-      response = await this.send(request, {
-        responseMimeType: "application/json",
-        responseJsonSchema: request.schema,
-      });
-    }
+    const response = await this.send(request);
     if (!response.ok) {
       console.error("gemini_error", response.status, (await response.text()).slice(0, 500));
       if (response.status === 429) {
@@ -57,7 +46,7 @@ export class GeminiProvider implements AiProvider {
     }
   }
 
-  private async send(request: AiRequest, format: Record<string, unknown>): Promise<Response> {
+  private async send(request: AiRequest): Promise<Response> {
     const parts: Record<string, unknown>[] = [];
     if (request.pdf) {
       parts.push({ inlineData: { mimeType: "application/pdf", data: toBase64(request.pdf) } });
@@ -69,7 +58,10 @@ export class GeminiProvider implements AiProvider {
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: request.system }] },
         contents: [{ role: "user", parts }],
-        generationConfig: { ...format },
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseJsonSchema: request.schema,
+        },
       }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });

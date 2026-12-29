@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Public backend settings supplied at build time.
 ///
 /// Pass them with `--dart-define-from-file=config/voxora.json`. Both values are
@@ -9,7 +11,13 @@ abstract final class BackendConfig {
     'SUPABASE_PUBLISHABLE_KEY',
   );
 
-  /// Without a backend the app runs in clearly labelled demo mode.
+  /// Whether running without a backend, on labelled sample data, is allowed.
+  /// Never in a release build unless it was asked for with `DEMO=true`.
+  static const bool allowsDemo = bool.fromEnvironment(
+    'DEMO',
+    defaultValue: !kReleaseMode,
+  );
+
   static bool get isConfigured =>
       supabaseUrl.isNotEmpty && supabaseKey.isNotEmpty;
 

@@ -12,6 +12,7 @@ class FakeAuth implements AuthRepository {
   String? failure;
   bool needsConfirmation = false;
   bool isDeleted = false;
+  bool? signedOutEverywhere;
   final StreamController<AuthSession> _changes = StreamController.broadcast(
     sync: true,
   );
@@ -58,7 +59,10 @@ class FakeAuth implements AuthRepository {
   }
 
   @override
-  Future<void> signOut() async => emit(const AuthSession());
+  Future<void> signOut({bool everywhere = false}) async {
+    signedOutEverywhere = everywhere;
+    emit(const AuthSession());
+  }
 
   @override
   Future<void> deleteAccount() async {

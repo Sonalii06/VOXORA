@@ -15,6 +15,18 @@ enum TextSizePreference {
   final double scale;
 }
 
+/// How fast questions are read aloud.
+enum SpeechRate {
+  slow('Slow', 0.8),
+  normal('Normal', 1),
+  fast('Fast', 1.25);
+
+  const SpeechRate(this.label, this.factor);
+
+  final String label;
+  final double factor;
+}
+
 /// Starting values for every new interview setup.
 @immutable
 class InterviewDefaults {
@@ -122,6 +134,8 @@ class AppSettings {
     this.textSize = TextSizePreference.standard,
     this.reduceMotion = false,
     this.notificationsEnabled = true,
+    this.readsAloud = true,
+    this.speechRate = SpeechRate.normal,
     this.interviewDefaults = const InterviewDefaults(),
   });
 
@@ -138,6 +152,12 @@ class AppSettings {
         json['notificationsEnabled'],
         fallback.notificationsEnabled,
       ),
+      readsAloud: _flag(json['readsAloud'], fallback.readsAloud),
+      speechRate: _enumByName(
+        SpeechRate.values,
+        json['speechRate'],
+        fallback.speechRate,
+      ),
       interviewDefaults: switch (json['interviewDefaults']) {
         final Map<String, dynamic> defaults => InterviewDefaults.fromJson(
           defaults,
@@ -150,18 +170,26 @@ class AppSettings {
   final TextSizePreference textSize;
   final bool reduceMotion;
   final bool notificationsEnabled;
+
+  /// Whether questions are spoken as well as shown.
+  final bool readsAloud;
+  final SpeechRate speechRate;
   final InterviewDefaults interviewDefaults;
 
   AppSettings copyWith({
     TextSizePreference? textSize,
     bool? reduceMotion,
     bool? notificationsEnabled,
+    bool? readsAloud,
+    SpeechRate? speechRate,
     InterviewDefaults? interviewDefaults,
   }) {
     return AppSettings(
       textSize: textSize ?? this.textSize,
       reduceMotion: reduceMotion ?? this.reduceMotion,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      readsAloud: readsAloud ?? this.readsAloud,
+      speechRate: speechRate ?? this.speechRate,
       interviewDefaults: interviewDefaults ?? this.interviewDefaults,
     );
   }
@@ -170,6 +198,8 @@ class AppSettings {
     'textSize': textSize.name,
     'reduceMotion': reduceMotion,
     'notificationsEnabled': notificationsEnabled,
+    'readsAloud': readsAloud,
+    'speechRate': speechRate.name,
     'interviewDefaults': interviewDefaults.toJson(),
   };
 
@@ -179,6 +209,8 @@ class AppSettings {
       other.textSize == textSize &&
       other.reduceMotion == reduceMotion &&
       other.notificationsEnabled == notificationsEnabled &&
+      other.readsAloud == readsAloud &&
+      other.speechRate == speechRate &&
       other.interviewDefaults == interviewDefaults;
 
   @override
@@ -186,6 +218,8 @@ class AppSettings {
     textSize,
     reduceMotion,
     notificationsEnabled,
+    readsAloud,
+    speechRate,
     interviewDefaults,
   );
 }

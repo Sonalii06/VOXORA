@@ -193,6 +193,22 @@ class _ResumeUploadScreenState extends ConsumerState<ResumeUploadScreen> {
                   if (i < state.details!.projects.length - 1)
                     const SizedBox(height: VoxoraSpacing.xs),
                 ],
+                if (state.details!.experience.isNotEmpty) ...[
+                  const SizedBox(height: VoxoraSpacing.xl),
+                  const VoxoraSectionHeader(title: 'Experience'),
+                  const SizedBox(height: VoxoraSpacing.sm),
+                  for (final job in state.details!.experience)
+                    _ProjectHighlightCard(project: job),
+                ],
+                if (state.details!.education.isNotEmpty) ...[
+                  const SizedBox(height: VoxoraSpacing.xl),
+                  const VoxoraSectionHeader(title: 'Education'),
+                  for (final entry in state.details!.education)
+                    Padding(
+                      padding: const EdgeInsets.only(top: VoxoraSpacing.sm),
+                      child: Text(entry, style: VoxoraTypography.bodyMedium),
+                    ),
+                ],
               ],
 
               const SizedBox(height: VoxoraSpacing.xl),
@@ -382,13 +398,15 @@ class _UploadDropzoneCard extends StatelessWidget {
                 ? 'Upload a newer version'
                 : isDemo
                 ? 'Upload PDF or DOCX resume'
-                : 'Upload your resume as a PDF',
+                : 'Upload your resume',
             textAlign: TextAlign.center,
             style: VoxoraTypography.titleMedium.copyWith(fontSize: 14.5),
           ),
           const SizedBox(height: VoxoraSpacing.xxs),
           Text(
-            isDemo ? 'Max 5 MB · Simulated local parsing' : 'PDF, up to 5 MB',
+            isDemo
+                ? 'Max 5 MB · Simulated local parsing'
+                : 'PDF or Word, up to 5 MB',
             textAlign: TextAlign.center,
             style: VoxoraTypography.monoSmall,
           ),
@@ -398,7 +416,7 @@ class _UploadDropzoneCard extends StatelessWidget {
                 ? (compact
                       ? 'Upload new PDF (Simulated)'
                       : 'Select PDF (Simulated)')
-                : 'Choose PDF',
+                : 'Choose file',
             icon: LucideIcons.filePlus,
             variant: compact
                 ? VoxoraButtonVariant.secondary
@@ -436,17 +454,17 @@ class _RolePresetChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? VoxoraColors.primary : VoxoraColors.background,
-      borderRadius: VoxoraSpacing.borderRadiusPill,
+      borderRadius: VoxoraSpacing.borderRadiusSm,
       child: InkWell(
         onTap: onTap,
-        borderRadius: VoxoraSpacing.borderRadiusPill,
+        borderRadius: VoxoraSpacing.borderRadiusSm,
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: VoxoraSpacing.md,
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            borderRadius: VoxoraSpacing.borderRadiusPill,
+            borderRadius: VoxoraSpacing.borderRadiusSm,
             border: Border.all(
               color: selected
                   ? VoxoraColors.primary
@@ -541,7 +559,7 @@ class _ResumeUploadingView extends StatelessWidget {
               Text(stage, style: VoxoraTypography.monoSmall),
               const SizedBox(height: VoxoraSpacing.md),
               ClipRRect(
-                borderRadius: VoxoraSpacing.borderRadiusPill,
+                borderRadius: VoxoraSpacing.borderRadiusSm,
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 6,

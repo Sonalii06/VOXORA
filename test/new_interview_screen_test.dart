@@ -6,34 +6,35 @@ import 'package:voxora/core/theme/voxora_theme.dart';
 import 'package:voxora/features/setup/presentation/new_interview_screen.dart';
 
 void main() {
-  testWidgets('NewInterviewScreen renders all sections on 360x800 without overflow', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'NewInterviewScreen renders all sections on 360x800 without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          theme: VoxoraTheme.dark(),
-          home: const Scaffold(body: NewInterviewScreen()),
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: VoxoraTheme.dark(),
+            home: const Scaffold(body: NewInterviewScreen()),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Start new interview'), findsOneWidget);
-    expect(find.text('Interview type'), findsOneWidget);
-    expect(find.text('Resume context'), findsOneWidget);
+      expect(find.text('Start new interview'), findsOneWidget);
+      expect(find.text('Interview type'), findsOneWidget);
+      expect(find.text('Resume context'), findsOneWidget);
 
-    await tester.scrollUntilVisible(find.text('Continue to briefing'), 240);
-    expect(find.text('Continue to briefing'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.scrollUntilVisible(find.text('Continue to briefing'), 240);
+      expect(find.text('Continue to briefing'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Selecting options updates summary and navigates to briefing', (
     tester,

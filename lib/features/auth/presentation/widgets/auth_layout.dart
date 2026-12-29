@@ -21,7 +21,6 @@ class AuthLayout extends StatelessWidget {
     return Scaffold(
       backgroundColor: VoxoraColors.background,
       body: VoxoraPageBody(
-        glow: true,
         child: LayoutBuilder(
           builder: (context, constraints) {
             final isWide = constraints.maxWidth >= VoxoraBreakpoints.expanded;

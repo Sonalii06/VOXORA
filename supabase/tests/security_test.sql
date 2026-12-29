@@ -48,6 +48,12 @@ select pg_temp.expect(public.consume_ai_quota('00000000-0000-0000-0000-000000000
 select pg_temp.expect(public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 2), 'quota call 2 allowed');
 select pg_temp.expect(not public.consume_ai_quota('00000000-0000-0000-0000-00000000000a', 2), 'quota call 3 refused');
 
+insert into public.practice_attempts (user_id, request_id, topic, difficulty, prompt)
+values ('00000000-0000-0000-0000-00000000000a', gen_random_uuid(), 'OS', 'foundational', 'Q'),
+       ('00000000-0000-0000-0000-00000000000b', gen_random_uuid(), 'OS', 'foundational', 'Q');
+select pg_temp.expect_denied($$insert into public.practice_attempts (user_id, request_id, topic, difficulty, prompt, score)
+  values ('00000000-0000-0000-0000-00000000000a', gen_random_uuid(), 'OS', 'foundational', 'Q', 90)$$, 'a practice score needs an answer time');
+
 -- As Alice -----------------------------------------------------------------
 set local role authenticated;
 set local request.jwt.claim.sub = '00000000-0000-0000-0000-00000000000a';
@@ -59,6 +65,9 @@ select pg_temp.expect((select count(*) from public.rubric_scores) = 1, 'sees onl
 select pg_temp.expect((select count(*) from public.answer_feedback) = 1, 'sees only own feedback');
 select pg_temp.expect((select count(*) from public.profiles) = 0, 'cannot read another profile');
 
+select pg_temp.expect((select count(*) from public.practice_attempts) = 1, 'sees only own practice');
+select pg_temp.expect_denied($$update public.practice_attempts set score = 100, answered_at = now()$$, 'cannot change a practice score');
+select pg_temp.expect_denied($$insert into public.practice_attempts (user_id, request_id, topic, difficulty, prompt) values ('00000000-0000-0000-0000-00000000000a', gen_random_uuid(), 'OS', 'rigorous', 'Q')$$, 'cannot invent practice');
 insert into public.profiles (user_id, full_name) values ('00000000-0000-0000-0000-00000000000a', 'Alice');
 select pg_temp.expect((select full_name from public.profiles) = 'Alice', 'can create own profile');
 select pg_temp.expect_denied($$insert into public.profiles (user_id) values (gen_random_uuid())$$, 'cannot create a profile for someone else');
@@ -85,6 +94,7 @@ set local role anon;
 set local request.jwt.claim.sub = '';
 select pg_temp.expect_denied($$select * from public.interview_sessions$$, 'signed-out users cannot read sessions');
 select pg_temp.expect_denied($$select * from public.profiles$$, 'signed-out users cannot read profiles');
+select pg_temp.expect_denied($$select * from public.practice_attempts$$, 'signed-out users cannot read practice');
 
 -- Deletion -----------------------------------------------------------------
 set local role authenticated;

@@ -277,6 +277,13 @@ class PluginSpeechInput implements SpeechInput {
 
 /// [SpeechOutput] backed by the `flutter_tts` plugin.
 class PluginSpeechOutput implements SpeechOutput {
+  PluginSpeechOutput({double? Function()? rate}) : _rate = rate ?? _normalRate;
+
+  static double? _normalRate() => 1;
+
+  /// Speed relative to normal, or `null` to stay silent. Read for every
+  /// question, so a settings change applies to the next one.
+  final double? Function() _rate;
   FlutterTts? _tts;
   Completer<void>? _speaking;
 
@@ -294,14 +301,16 @@ class PluginSpeechOutput implements SpeechOutput {
       ..setCancelHandler(finished)
       ..setErrorHandler((_) => finished());
     await tts.setLanguage('en-US');
-    // The web engine treats 1.0 as normal speed; native engines treat 0.5 so.
-    await tts.setSpeechRate(kIsWeb ? 1.0 : 0.5);
     return tts;
   }
 
   @override
   Future<void> speak(String text) async {
+    final rate = _rate();
+    if (rate == null) return;
     final tts = await _engine();
+    // The web engine treats 1.0 as normal speed; native engines treat 0.5 so.
+    await tts.setSpeechRate(rate * (kIsWeb ? 1.0 : 0.5));
     final speaking = _speaking = Completer<void>();
     await tts.speak(text, focus: true);
     await speaking.future;

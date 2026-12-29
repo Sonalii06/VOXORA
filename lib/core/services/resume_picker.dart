@@ -16,7 +16,7 @@ final resumePickerProvider = Provider<Future<PickedDocument?> Function()>(
   (ref) => () async {
     final file = await FilePicker.pickFile(
       type: FileType.custom,
-      allowedExtensions: const ['pdf'],
+      allowedExtensions: const ['pdf', 'docx'],
     );
     if (file == null) return null;
     return PickedDocument(name: file.name, bytes: await file.readAsBytes());

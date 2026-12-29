@@ -69,7 +69,6 @@ class DotGlyph extends StatelessWidget {
     this.pitch = 5,
     this.color = VoxoraColors.textPrimary,
     this.accent = VoxoraColors.primary,
-    this.unlit,
   });
 
   final DotGlyphShape shape;
@@ -77,38 +76,22 @@ class DotGlyph extends StatelessWidget {
   final Color color;
   final Color accent;
 
-  /// Defaults to the standard unlit dot.
-  final Color? unlit;
-
   @override
   Widget build(BuildContext context) => ExcludeSemantics(
     child: CustomPaint(
       size: Size(pitch * shape.rows.first.length, pitch * shape.rows.length),
-      painter: _DotGlyphPainter(
-        shape,
-        pitch,
-        color,
-        accent,
-        unlit ?? VoxoraColors.dotOff,
-      ),
+      painter: _DotGlyphPainter(shape, pitch, color, accent),
     ),
   );
 }
 
 class _DotGlyphPainter extends CustomPainter {
-  const _DotGlyphPainter(
-    this.shape,
-    this.pitch,
-    this.color,
-    this.accent,
-    this.unlit,
-  );
+  const _DotGlyphPainter(this.shape, this.pitch, this.color, this.accent);
 
   final DotGlyphShape shape;
   final double pitch;
   final Color color;
   final Color accent;
-  final Color unlit;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -116,14 +99,16 @@ class _DotGlyphPainter extends CustomPainter {
     for (final (y, row) in shape.rows.indexed) {
       for (var x = 0; x < row.length; x++) {
         final cell = row[x];
-        paint.color = switch (cell) {
+        final lit = switch (cell) {
           '#' => color,
           'r' => accent,
-          _ => unlit,
+          _ => null,
         };
+        if (lit == null) continue;
+        paint.color = lit;
         canvas.drawCircle(
           Offset((x + 0.5) * pitch, (y + 0.5) * pitch),
-          pitch * (cell == '.' ? 0.18 : 0.4),
+          pitch * 0.4,
           paint,
         );
       }

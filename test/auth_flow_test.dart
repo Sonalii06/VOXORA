@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,7 +9,10 @@ import 'package:voxora/app/config/app_constants.dart';
 import 'package:voxora/app/router/app_router.dart';
 import 'package:voxora/core/mock/mock_services.dart';
 import 'package:voxora/core/services/auth_repository.dart';
+import 'package:voxora/core/services/data_export.dart';
 import 'package:voxora/core/services/profile_repository.dart';
+import 'package:voxora/core/theme/voxora_theme.dart';
+import 'package:voxora/features/settings/presentation/widgets/account_section.dart';
 
 import 'support/fake_auth.dart';
 
@@ -30,6 +36,8 @@ Future<ProviderContainer> _pump(
   return ProviderScope.containerOf(tester.element(find.byType(VoxoraApp)));
 }
 
+const String _agreement =
+    'I have read and agree to the terms and privacy policy.';
 final Finder _email = find.byKey(const ValueKey('auth-email'));
 final Finder _password = find.byKey(const ValueKey('auth-password'));
 
@@ -89,6 +97,12 @@ void main() {
 
     await tester.enterText(_password, 'long-enough');
     await _tap(tester, 'Create account');
+    expect(
+      find.text('Agree to the terms and privacy policy to continue.'),
+      findsOneWidget,
+    );
+    await _tap(tester, _agreement);
+    await _tap(tester, 'Create account');
     expect(find.text('Confirm your email'), findsOneWidget);
   });
 
@@ -97,6 +111,7 @@ void main() {
     await _tap(tester, 'Create your account');
     await tester.enterText(_email, 'priya@example.com');
     await tester.enterText(_password, 'long-enough');
+    await _tap(tester, _agreement);
     await _tap(tester, 'Create account');
     expect(find.text("Let's get to know you"), findsOneWidget);
 
@@ -146,7 +161,14 @@ void main() {
     await openAccount();
     expect(find.text('priya@example.com'), findsOneWidget);
     await _tap(tester, 'Log out');
+    expect(auth.signedOutEverywhere, isFalse);
     expect(find.text(AppConstants.tagline), findsOneWidget);
+
+    auth.emit(const AuthSession(user: FakeAuth.priya));
+    await tester.pumpAndSettle();
+    await openAccount();
+    await _tap(tester, 'Log out on every device');
+    expect(auth.signedOutEverywhere, isTrue);
 
     auth.emit(const AuthSession(user: FakeAuth.priya));
     await tester.pumpAndSettle();
@@ -157,5 +179,52 @@ void main() {
     await tester.pumpAndSettle();
     expect(auth.isDeleted, isTrue);
     expect(find.text(AppConstants.tagline), findsOneWidget);
+  });
+
+  testWidgets('saves a readable copy of the account data', (tester) async {
+    Uint8List? saved;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authRepositoryProvider.overrideWithValue(
+            FakeAuth(user: FakeAuth.priya),
+          ),
+          accountDataReaderProvider.overrideWithValue(
+            () async => {
+              'email': 'priya@example.com',
+              'interviews': <Object>[],
+            },
+          ),
+          fileSaverProvider.overrideWithValue((name, bytes) async {
+            expect(name, 'voxora-data.json');
+            saved = bytes;
+            return true;
+          }),
+        ],
+        child: MaterialApp(
+          theme: VoxoraTheme.dark(),
+          home: const Scaffold(
+            body: SingleChildScrollView(child: AccountSection()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tap(tester, 'Download my data');
+    final json = jsonDecode(utf8.decode(saved!)) as Map<String, dynamic>;
+    expect(json['email'], 'priya@example.com');
+    expect(find.text('Your data was saved.'), findsOneWidget);
+  });
+
+  testWidgets('the policies are readable without signing in', (tester) async {
+    final container = await _pump(tester, FakeAuth());
+    for (final (route, title) in [
+      (AppRoutes.privacy, 'Privacy policy'),
+      (AppRoutes.terms, 'Terms of use'),
+    ]) {
+      container.read(appRouterProvider).go(route);
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+    }
   });
 }

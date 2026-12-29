@@ -17,7 +17,6 @@ import '../utils/formatters.dart';
 import '../widgets/voxora_avatar.dart';
 import '../widgets/voxora_badge.dart';
 import '../widgets/voxora_card.dart';
-import '../widgets/dots/dot_backdrop.dart';
 import '../widgets/voxora_empty_state.dart';
 import '../widgets/voxora_wordmark.dart';
 import 'voxora_breakpoints.dart';
@@ -222,11 +221,7 @@ class AppShell extends ConsumerWidget {
               ),
               child: menu(closesOnSelect: true),
             ),
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        child: DotBackdrop(glow: currentIndex == 0, child: navigationShell),
-      ),
+      body: SafeArea(top: false, bottom: false, child: navigationShell),
       bottomNavigationBar: isWide
           ? null
           : _VoxoraBottomNav(
@@ -367,6 +362,12 @@ class _NavigationMenu extends StatelessWidget {
                     selected: i == currentIndex,
                     onTap: () => onSelectDestination(i),
                   ),
+                _DrawerNavItem(
+                  label: 'Practice',
+                  icon: LucideIcons.repeat,
+                  selected: false,
+                  onTap: () => onOpenRoute(AppRoutes.practice),
+                ),
                 const SizedBox(height: VoxoraSpacing.md),
                 const Divider(height: 1),
                 const SizedBox(height: VoxoraSpacing.sm),

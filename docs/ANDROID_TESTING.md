@@ -14,7 +14,7 @@ the full build, not demo mode.
 - [ ] `GEMINI_API_KEY` is set in Supabase > Edge Functions > Secrets
 - [ ] `com.voxora.app://auth-callback` is in Supabase > Authentication > URL Configuration > Redirect URLs
 - [ ] An email address you can open **on the phone**
-- [ ] A PDF resume on the phone
+- [ ] A PDF and a Word (.docx) resume on the phone
 - [ ] A quiet room, and the Google app's speech service enabled
 
 One interview makes one Gemini request per question and one for the evaluation.
@@ -46,8 +46,8 @@ sender allows only a few emails an hour.
 
 | | Do this | Expect | Pass |
 |---|---|---|---|
-| Must | Upload the PDF | Real skills and projects from **your** resume | [ ] |
-| | Pick something that is not a PDF | Refused with a reason | [ ] |
+| Must | Upload the PDF, then the Word file | Real skills and projects from **your** resume | [ ] |
+| | Pick a file that is neither PDF nor Word | Refused with a reason | [ ] |
 | | Analyse a public GitHub repository | A summary that matches it | [ ] |
 
 ## 4. Microphone
@@ -100,3 +100,14 @@ adb logcat -d > voxora-phone.log
 
 Send the step, a screenshot, and that file. It can contain personal details, so
 share it only with people you trust.
+
+## Version 1.2
+
+| | Do | Expect | OK |
+|---|---|---|---|
+| Must | Start a first interview | Asked once to agree to microphone and AI use | [ ] |
+| Must | Menu > Practice: answer one question by voice | A mark, feedback, and progress on the topic | [ ] |
+| | Try the same question again | The same question, a new mark | [ ] |
+| Must | Settings > Download my data | A file you can open | [ ] |
+| | Settings > Audio: turn reading aloud off, then try Fast | The next question is silent, then faster | [ ] |
+| | Log out on every device, with a second device signed in | Both ask for a login within an hour | [ ] |

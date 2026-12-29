@@ -23,6 +23,13 @@ import '../../features/setup/presentation/preferences_screen.dart';
 import '../../features/setup/presentation/repository_screen.dart';
 import '../../features/setup/presentation/resume_upload_screen.dart';
 import '../config/app_constants.dart';
+import '../../features/practice/presentation/practice_screen.dart';
+import '../../features/legal/presentation/legal_screen.dart';
+
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../core/widgets/voxora_button.dart';
+import '../../core/widgets/voxora_empty_state.dart';
 
 /// Application [GoRouter] exposed via Riverpod for testability and future guards.
 final appRouterProvider = Provider<GoRouter>((ref) {
@@ -41,6 +48,19 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: AppRoutes.home,
     refreshListenable: refresh,
     redirect: (context, state) => _redirect(ref, state.matchedLocation),
+    errorBuilder: (context, state) => Scaffold(
+      body: SafeArea(
+        child: VoxoraEmptyState(
+          icon: LucideIcons.mapPinOff,
+          title: 'This page does not exist',
+          message: 'The link may be old or mistyped.',
+          action: VoxoraButton(
+            label: 'Go to the start',
+            onPressed: () => context.go(AppRoutes.home),
+          ),
+        ),
+      ),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
@@ -104,6 +124,18 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const OnboardingScreen(),
       ),
       GoRoute(
+        path: AppRoutes.practice,
+        builder: (context, state) => const PracticeScreen(),
+      ),
+      for (final (path, document) in const [
+        (AppRoutes.privacy, LegalDocument.privacy),
+        (AppRoutes.terms, LegalDocument.terms),
+      ])
+        GoRoute(
+          path: path,
+          builder: (context, state) => LegalScreen(document: document),
+        ),
+      GoRoute(
         path: AppRoutes.resume,
         builder: (context, state) => const ResumeUploadScreen(),
       ),
@@ -149,6 +181,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 
 /// Sends users to the pages that match their sign-in state.
 String? _redirect(Ref ref, String location) {
+  if (AppRoutes.public.contains(location)) return null;
   final isSignedOutPage = AppRoutes.signedOut.contains(location);
   if (!ref.read(authRepositoryProvider).isEnabled) {
     return isSignedOutPage || location == AppRoutes.newPassword

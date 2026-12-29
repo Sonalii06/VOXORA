@@ -14,6 +14,9 @@ import 'core/services/device_voice_service.dart';
 import 'core/services/shared_preferences_store.dart';
 import 'core/state/screen_awake.dart';
 import 'core/theme/voxora_colors.dart';
+import 'core/state/app_settings_controller.dart';
+import 'core/theme/voxora_theme.dart';
+import 'core/widgets/voxora_empty_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +32,11 @@ Future<void> main() async {
     ),
   );
 
+  if (!BackendConfig.isConfigured && !BackendConfig.allowsDemo) {
+    runApp(const _MissingSettingsApp());
+    return;
+  }
+
   runApp(
     ProviderScope(
       overrides: [..._platformOverrides(), ...await _backendOverrides()],
@@ -41,7 +49,14 @@ Future<void> main() async {
 List<Override> _platformOverrides() => [
   keyValueStoreProvider.overrideWithValue(SharedPreferencesStore()),
   voiceServiceProvider.overrideWith((ref) {
-    final service = DeviceVoiceService();
+    final service = DeviceVoiceService(
+      output: PluginSpeechOutput(
+        rate: () {
+          final settings = ref.read(currentAppSettingsProvider);
+          return settings.readsAloud ? settings.speechRate.factor : null;
+        },
+      ),
+    );
     ref.onDispose(service.dispose);
     return service;
   }),
@@ -62,4 +77,24 @@ Future<List<Override>> _backendOverrides() async {
     publishableKey: BackendConfig.supabaseKey,
   );
   return backendOverrides(Supabase.instance.client);
+}
+
+/// Shown by a release build made without server settings, rather than quietly
+/// passing sample data off as the real app.
+class _MissingSettingsApp extends StatelessWidget {
+  const _MissingSettingsApp();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    theme: VoxoraTheme.dark(),
+    home: const Scaffold(
+      body: VoxoraEmptyState(
+        icon: LucideIcons.serverOff,
+        title: 'This build is not connected',
+        message:
+            'It was made without the server settings. Build it again with '
+            '--dart-define-from-file=config/voxora.json.',
+      ),
+    ),
+  );
 }

@@ -66,7 +66,8 @@ abstract interface class AuthRepository {
 
   Future<void> updatePassword(String password);
 
-  Future<void> signOut();
+  /// Ends the session on this device, or on every device.
+  Future<void> signOut({bool everywhere = false});
 
   /// Permanently deletes the account and all of its data.
   Future<void> deleteAccount();
@@ -104,7 +105,7 @@ class DemoAuthRepository implements AuthRepository {
   Future<void> updatePassword(String password) => Future.error(_unavailable);
 
   @override
-  Future<void> signOut() => Future.error(_unavailable);
+  Future<void> signOut({bool everywhere = false}) => Future.error(_unavailable);
 
   @override
   Future<void> deleteAccount() => Future.error(_unavailable);

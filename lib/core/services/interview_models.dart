@@ -176,6 +176,7 @@ class AnswerReview {
     this.score,
     this.feedback = '',
     this.strongerAnswer = '',
+    this.missingConcepts = const [],
   });
 
   final String question;
@@ -188,6 +189,9 @@ class AnswerReview {
   final int? score;
   final String feedback;
   final String strongerAnswer;
+
+  /// Ideas a full answer needed but this one left out.
+  final List<String> missingConcepts;
 }
 
 /// Stored record representing a viva or placement session.

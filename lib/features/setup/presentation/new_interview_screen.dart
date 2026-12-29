@@ -89,7 +89,6 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
           ),
           children: [
             const VoxoraPageTitle(
-              eyebrow: 'SETUP',
               title: 'Start new interview',
               subtitle: 'Choose your format, focus area, and pacing rules.',
             ),
@@ -98,7 +97,7 @@ class _NewInterviewScreenState extends ConsumerState<NewInterviewScreen> {
             // 1. Interview Type
             const VoxoraSectionHeader(
               title: 'Interview type',
-              subtitle: 'Select one simulation format',
+              subtitle: 'Each one asks different questions',
             ),
             const SizedBox(height: VoxoraSpacing.sm),
             _ModeSelectorGrid(

@@ -97,6 +97,19 @@ Future<void> _step(WidgetTester tester) async {
   }
 }
 
+/// Agrees to the microphone and AI notice, then starts.
+Future<void> _agreeAndStart(WidgetTester tester) async {
+  final agreement = find.textContaining('I agree that my microphone');
+  if (agreement.evaluate().isNotEmpty) {
+    await tester.ensureVisible(agreement);
+    await _step(tester);
+    await tester.tap(agreement);
+    await _step(tester);
+    expect(agreement, findsNothing);
+  }
+  await _tap(tester, 'Start interview');
+}
+
 Future<void> _tap(WidgetTester tester, String label) async {
   await tester.ensureVisible(find.text(label));
   await _step(tester);
@@ -153,7 +166,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await _tap(tester, 'Start interview');
+    await _agreeAndStart(tester);
     return container;
   }
 
@@ -272,7 +285,7 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await _tap(tester, 'Start interview');
+    await _agreeAndStart(tester);
     await tester.enterText(
       find.byKey(const ValueKey('interview-answer')),
       'Typed answer',

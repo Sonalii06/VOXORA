@@ -239,7 +239,7 @@ class _UnfinishedCard extends StatelessWidget {
   );
 }
 
-/// Poster-like opening panel: who you are, the voice line, and one action.
+/// Opening of the page: who you are, the voice line, and what to do next.
 class _GreetingSection extends StatelessWidget {
   const _GreetingSection({required this.firstName});
 
@@ -254,43 +254,36 @@ class _GreetingSection extends StatelessWidget {
       < 17 => 'Good afternoon',
       _ => 'Good evening',
     };
-    return CornerMarks(
-      child: Container(
-        decoration: BoxDecoration(
-          color: VoxoraColors.surface,
-          border: Border.all(color: VoxoraColors.border),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          VoxoraFormatters.shortDate(now),
+          style: VoxoraTypography.monoSmall,
         ),
-        padding: const EdgeInsets.all(VoxoraSpacing.lg),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              VoxoraFormatters.shortDate(now).toUpperCase(),
-              style: VoxoraTypography.eyebrow,
-            ),
-            const SizedBox(height: VoxoraSpacing.sm),
-            Text(
-              firstName.isEmpty ? '$greeting.' : '$greeting, $firstName.',
-              style: VoxoraTypography.displaySmall,
-            ),
-            const SizedBox(height: VoxoraSpacing.xs),
-            Text(
-              'Ready to sharpen your interview skills?',
-              style: VoxoraTypography.bodyMedium.copyWith(fontSize: 15),
-            ),
-            const SizedBox(height: VoxoraSpacing.md),
-            const DotWaveReveal(height: 104),
-            const SizedBox(height: VoxoraSpacing.lg),
-            VoxoraButton(
-              label: 'Start mock viva',
-              icon: LucideIcons.mic,
-              expand: true,
-              onPressed: () =>
-                  context.go(AppRoutes.setupWithMode(InterviewMode.viva.name)),
-            ),
-          ],
+        const SizedBox(height: VoxoraSpacing.xs),
+        Text(
+          firstName.isEmpty ? '$greeting.' : '$greeting, $firstName.',
+          style: VoxoraTypography.displaySmall,
         ),
-      ),
+        const SizedBox(height: VoxoraSpacing.lg),
+        const DotWaveReveal(height: 104),
+        const SizedBox(height: VoxoraSpacing.lg),
+        VoxoraButton(
+          label: 'Start mock viva',
+          icon: LucideIcons.mic,
+          expand: true,
+          onPressed: () =>
+              context.go(AppRoutes.setupWithMode(InterviewMode.viva.name)),
+        ),
+        const SizedBox(height: VoxoraSpacing.xs),
+        VoxoraButton(
+          label: 'Practise one question',
+          variant: VoxoraButtonVariant.secondary,
+          expand: true,
+          onPressed: () => context.push(AppRoutes.practice),
+        ),
+      ],
     );
   }
 }
@@ -343,7 +336,7 @@ class _QuickOptionsSection extends StatelessWidget {
       children: [
         const VoxoraSectionHeader(
           title: 'Quick start',
-          subtitle: 'Choose a simulation format',
+          subtitle: 'Each format asks different questions',
         ),
         const SizedBox(height: VoxoraSpacing.sm),
         IntrinsicHeight(
@@ -429,7 +422,6 @@ class _QuickOptionCard extends StatelessWidget {
                 accent: isFeatured
                     ? VoxoraColors.textPrimary
                     : VoxoraColors.primary,
-                unlit: isFeatured ? VoxoraColors.primaryDeep : null,
               ),
               const Spacer(),
               Icon(
@@ -657,7 +649,9 @@ class _RecentSessionsSection extends StatelessWidget {
             child: VoxoraEmptyState(
               icon: LucideIcons.micOff,
               title: 'No sessions recorded',
-              message: 'Run your first mock viva to unlock readiness scores and turn-by-turn feedback.',
+              message:
+                  'Your score and feedback on every answer appear here after your '
+                  'first interview.',
               action: VoxoraButton(
                 label: 'Start first session',
                 icon: LucideIcons.play,

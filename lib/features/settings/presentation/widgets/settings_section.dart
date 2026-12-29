@@ -29,14 +29,10 @@ class SettingsSection extends StatelessWidget {
         const SizedBox(height: VoxoraSpacing.sm),
         // Material (rather than VoxoraCard) keeps row ink effects visible.
         Material(
-          color: VoxoraColors.surface,
-          clipBehavior: Clip.antiAlias,
-          shape: const RoundedRectangleBorder(
-            borderRadius: VoxoraSpacing.borderRadiusMd,
-            side: BorderSide(
-              color: VoxoraColors.border,
-              width: VoxoraSpacing.borderWidth,
-            ),
+          color: Colors.transparent,
+          shape: const Border(
+            top: BorderSide(color: VoxoraColors.border),
+            bottom: BorderSide(color: VoxoraColors.border),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -56,6 +56,16 @@ jobs:
         env:
           URL: ${{ vars.SUPABASE_URL || 'https://gxpnuwaqcppdxbezqnxz.supabase.co' }}
           KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_R3Yju_dwixKiOSEPzWtZxg_xYqq3GtG' }}
+      # Optional: with these secrets every build has the same signature, so it
+      # updates in place and Google Play accepts it. See docs/RELEASE.md.
+      - name: Use the release signing key
+        if: env.KEYSTORE != ''
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > android/upload.jks
+          printf 'storeFile=upload.jks\nstorePassword=%s\nkeyAlias=voxora\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > android/key.properties
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       - run: flutter build web --release --dart-define-from-file=config/voxora.json
       - run: flutter build apk --release --dart-define-from-file=config/voxora.json
       - run: flutter build appbundle --release --dart-define-from-file=config/voxora.json

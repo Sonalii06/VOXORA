@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
 import '../theme/voxora_typography.dart';
-import 'voxora_motion.dart';
 
 /// Dot-matrix readout for scores, counts, and durations.
 ///
@@ -69,7 +68,7 @@ class VoxoraTelemetryTile extends StatelessWidget {
   }
 }
 
-/// Joins [tiles] into one hairline panel, [perRow] to a row.
+/// Joins [tiles] between two rules, [perRow] to a row.
 class VoxoraStatStrip extends StatelessWidget {
   const VoxoraStatStrip({super.key, required this.tiles, this.perRow});
 
@@ -82,40 +81,37 @@ class VoxoraStatStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     const line = BorderSide(color: VoxoraColors.border);
     final columns = perRow ?? tiles.length;
-    return CornerMarks(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: VoxoraColors.surface,
-          border: Border.all(color: VoxoraColors.border),
-        ),
-        child: Column(
-          children: [
-            for (var start = 0; start < tiles.length; start += columns)
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (
-                      var i = start;
-                      i < start + columns && i < tiles.length;
-                      i++
-                    )
-                      Expanded(
-                        child: DecoratedBox(
-                          decoration: BoxDecoration(
-                            border: Border(
-                              left: i > start ? line : BorderSide.none,
-                              top: start > 0 ? line : BorderSide.none,
-                            ),
+    return DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: line, bottom: line),
+      ),
+      child: Column(
+        children: [
+          for (var start = 0; start < tiles.length; start += columns)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (
+                    var i = start;
+                    i < start + columns && i < tiles.length;
+                    i++
+                  )
+                    Expanded(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: i > start ? line : BorderSide.none,
+                            top: start > 0 ? line : BorderSide.none,
                           ),
-                          child: tiles[i],
                         ),
+                        child: tiles[i],
                       ),
-                  ],
-                ),
+                    ),
+                ],
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

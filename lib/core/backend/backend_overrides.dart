@@ -6,6 +6,7 @@ import '../state/auth_controller.dart';
 import 'supabase_auth_repository.dart';
 import 'supabase_repositories.dart';
 import 'voxora_api.dart';
+import '../../core/services/data_export.dart';
 
 /// Replaces every demo service with its real, account-backed version.
 List<Override> backendOverrides(SupabaseClient client) {
@@ -36,6 +37,14 @@ List<Override> backendOverrides(SupabaseClient client) {
       ref.watch(currentUserIdProvider);
       return SupabaseRepositoryAnalysisRepository(client, api);
     }),
+    practiceRepositoryProvider.overrideWith(
+      (ref) => SupabasePracticeRepository(
+        client,
+        api,
+        ref.watch(currentUserIdProvider) ?? '',
+      ),
+    ),
+    accountDataReaderProvider.overrideWithValue(() => readAccountData(client)),
     dashboardRepositoryProvider.overrideWith(
       (ref) => BackendDashboardRepository(ref.watch(resumeRepositoryProvider)),
     ),

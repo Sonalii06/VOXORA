@@ -24,6 +24,8 @@ const _profile = UserProfile(
 const _settings = AppSettings(
   textSize: TextSizePreference.large,
   notificationsEnabled: false,
+  readsAloud: false,
+  speechRate: SpeechRate.fast,
   interviewDefaults: InterviewDefaults(
     difficulty: InterviewDifficulty.rigorous,
     targetQuestions: 10,

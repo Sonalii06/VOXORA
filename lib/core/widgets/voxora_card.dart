@@ -13,7 +13,11 @@ enum VoxoraSurfaceLevel {
   card,
 }
 
-/// Hairline panel. Tappable panels brighten on hover and dip when pressed.
+/// Groups related content.
+///
+/// Only things that can be tapped, or that call for attention with a border
+/// color or fill, are drawn as boxes. Everything else is an open section
+/// under a rule, so pages do not turn into stacks of cards.
 class VoxoraCard extends StatefulWidget {
   const VoxoraCard({
     super.key,
@@ -58,6 +62,17 @@ class _VoxoraCardState extends State<VoxoraCard> {
           : widget.borderColor ?? VoxoraColors.border,
       width: VoxoraSpacing.borderWidth,
     );
+
+    if (onTap == null && widget.fill == null && widget.borderColor == null) {
+      final insets = widget.padding.resolve(Directionality.of(context));
+      return Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: VoxoraColors.border)),
+        ),
+        padding: EdgeInsets.only(top: insets.top, bottom: insets.bottom),
+        child: widget.child,
+      );
+    }
 
     if (onTap == null) {
       return Container(

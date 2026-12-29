@@ -123,7 +123,6 @@ class _HistoryContent extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         VoxoraPageTitle(
-                          eyebrow: 'ARCHIVE',
                           title: 'Interview history',
                           subtitle: countLabel,
                         ),

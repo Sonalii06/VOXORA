@@ -21,17 +21,17 @@ class VoxoraChoiceChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: selected ? VoxoraColors.primary : VoxoraColors.background,
-      borderRadius: VoxoraSpacing.borderRadiusPill,
+      borderRadius: VoxoraSpacing.borderRadiusSm,
       child: InkWell(
         onTap: onTap,
-        borderRadius: VoxoraSpacing.borderRadiusPill,
+        borderRadius: VoxoraSpacing.borderRadiusSm,
         child: Container(
           padding: const EdgeInsets.symmetric(
             horizontal: VoxoraSpacing.md,
             vertical: 10,
           ),
           decoration: BoxDecoration(
-            borderRadius: VoxoraSpacing.borderRadiusPill,
+            borderRadius: VoxoraSpacing.borderRadiusSm,
             border: Border.all(
               color: selected
                   ? VoxoraColors.primary

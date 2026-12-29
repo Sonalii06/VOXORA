@@ -4,6 +4,7 @@ import '../services/profile_repository.dart';
 import '../services/repository_analysis.dart';
 import '../services/resume_repository.dart';
 import 'voxora_api.dart';
+import '../../core/services/practice_repository.dart';
 
 /// Conversions between database rows and app models.
 abstract final class BackendMappers {
@@ -37,9 +38,13 @@ abstract final class BackendMappers {
   static const String sessionColumns =
       'id, mode, topic, difficulty, target_questions, status, started_at, '
       'last_activity_at, completed_at, duration_seconds, '
+      '$sessionDetailColumns';
+
+  /// Questions, answers, and evaluation belonging to a session.
+  static const String sessionDetailColumns =
       'session_questions(position, kind, prompt, asked_at, '
       'session_answers(answer, input_mode, answered_at), '
-      'answer_feedback(score, feedback, stronger_answer)), '
+      'answer_feedback(score, feedback, stronger_answer, missing_concepts)), '
       'session_evaluations(overall_score, summary, strengths, improvements, '
       'rubric_scores(position, dimension, score, rationale))';
 
@@ -87,6 +92,7 @@ abstract final class BackendMappers {
           score: feedback == null ? null : _int(feedback['score']),
           feedback: _text(feedback?['feedback']),
           strongerAnswer: _text(feedback?['stronger_answer']),
+          missingConcepts: _strings(feedback?['missing_concepts']),
         ),
       );
     }
@@ -227,8 +233,45 @@ abstract final class BackendMappers {
       ),
       skills: skills,
       projects: projects,
+      education: [
+        for (final entry in _rows(row['education']))
+          _line([
+            entry['qualification'],
+            entry['institution'],
+            entry['period'],
+          ]),
+      ],
+      experience: [
+        for (final entry in _rows(row['experience']))
+          ResumeProjectHighlight(
+            title: _line([entry['role'], entry['organisation']]),
+            stack: _text(entry['period']),
+            summary: _text(entry['summary']),
+          ),
+      ],
     );
   }
+
+  static String _line(List<Object?> parts) =>
+      parts.map(_text).where((part) => part.isNotEmpty).join(' · ');
+
+  static PracticeAttempt practice(JsonMap row) => PracticeAttempt(
+    id: _text(row['id']),
+    topic: _text(row['topic']),
+    difficulty: _byName(
+      InterviewDifficulty.values,
+      row['difficulty'],
+      InterviewDifficulty.intermediate,
+    ),
+    question: _text(row['prompt']),
+    createdAt: _time(row['created_at']),
+    hint: _text(row['hint']),
+    answer: _text(row['answer']),
+    score: row['score'] == null ? null : _int(row['score']),
+    feedback: _text(row['feedback']),
+    strongerAnswer: _text(row['stronger_answer']),
+    missingConcepts: _strings(row['missing_concepts']),
+  );
 
   static RepositoryAnalysis repository(JsonMap row) => RepositoryAnalysis(
     id: _text(row['id']),

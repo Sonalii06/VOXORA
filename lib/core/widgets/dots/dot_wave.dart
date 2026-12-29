@@ -88,7 +88,6 @@ class _DotWavePainter extends CustomPainter {
     final left = (size.width - (columns - 1) * pitch) / 2;
     final top = (size.height - (rows - 1) * pitch) / 2;
     final middle = rows ~/ 2;
-    final off = <double>[];
     final lit = <double>[];
     final core = <double>[];
     for (var column = 0; column < columns; column++) {
@@ -96,11 +95,9 @@ class _DotWavePainter extends CustomPainter {
       final reach = t <= reveal ? (_level(t) * (middle + 1)).round() : 0;
       for (var row = 0; row < rows; row++) {
         final distance = (row - middle).abs();
-        final target = distance > reach
-            ? off
-            : distance == reach && reach > 0
-            ? lit
-            : core;
+        // Unlit dots stay invisible, so the wave never reads as a grid.
+        if (distance > reach) continue;
+        final target = distance == reach && reach > 0 ? lit : core;
         target
           ..add(left + column * pitch)
           ..add(top + row * pitch);
@@ -108,10 +105,7 @@ class _DotWavePainter extends CustomPainter {
     }
     final paint = Paint()
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = pitch * 0.34
-      ..color = VoxoraColors.dotOff;
-    canvas.drawRawPoints(PointMode.points, Float32List.fromList(off), paint);
-    paint.strokeWidth = pitch * 0.62;
+      ..strokeWidth = pitch * 0.62;
     canvas
       ..drawRawPoints(
         PointMode.points,

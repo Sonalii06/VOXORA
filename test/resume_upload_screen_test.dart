@@ -5,55 +5,56 @@ import 'package:voxora/core/theme/voxora_theme.dart';
 import 'package:voxora/features/setup/presentation/resume_upload_screen.dart';
 
 void main() {
-  testWidgets('ResumeUploadScreen renders parsed details on 360x800 without overflow', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(360, 800);
-    tester.view.devicePixelRatio = 1.0;
-    addTearDown(() {
-      tester.view.resetPhysicalSize();
-      tester.view.resetDevicePixelRatio();
-    });
+  testWidgets(
+    'ResumeUploadScreen renders parsed details on 360x800 without overflow',
+    (tester) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
 
-    await tester.pumpWidget(
-      ProviderScope(
-        child: MaterialApp(
-          theme: VoxoraTheme.dark(),
-          home: const ResumeUploadScreen(),
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: VoxoraTheme.dark(),
+            home: const ResumeUploadScreen(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Resume Upload'), findsOneWidget);
-    expect(find.text('Sample_Resume.pdf'), findsOneWidget);
-    expect(find.text('Sample'), findsOneWidget);
-    expect(find.text('Ready'), findsNothing);
-    expect(find.textContaining('sample resume, not yours'), findsOneWidget);
+      expect(find.text('Resume Upload'), findsOneWidget);
+      expect(find.text('Sample_Resume.pdf'), findsOneWidget);
+      expect(find.text('Sample'), findsOneWidget);
+      expect(find.text('Ready'), findsNothing);
+      expect(find.textContaining('sample resume, not yours'), findsOneWidget);
 
-    final listScrollable = find.byType(Scrollable).first;
-    await tester.scrollUntilVisible(
-      find.text('Detected skills'),
-      240,
-      scrollable: listScrollable,
-    );
-    expect(find.text('Detected skills'), findsOneWidget);
+      final listScrollable = find.byType(Scrollable).first;
+      await tester.scrollUntilVisible(
+        find.text('Detected skills'),
+        240,
+        scrollable: listScrollable,
+      );
+      expect(find.text('Detected skills'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('PulseDB'),
-      240,
-      scrollable: listScrollable,
-    );
-    expect(find.text('PulseDB'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('PulseDB'),
+        240,
+        scrollable: listScrollable,
+      );
+      expect(find.text('PulseDB'), findsOneWidget);
 
-    await tester.scrollUntilVisible(
-      find.text('Save & continue'),
-      240,
-      scrollable: listScrollable,
-    );
-    expect(find.text('Save & continue'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+      await tester.scrollUntilVisible(
+        find.text('Save & continue'),
+        240,
+        scrollable: listScrollable,
+      );
+      expect(find.text('Save & continue'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('Remove, simulate upload, and simulate error transitions work', (
     tester,

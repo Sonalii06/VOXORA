@@ -15,6 +15,7 @@ import '../services/session_history_repository.dart';
 import '../services/settings_repository.dart';
 import '../services/voice_service.dart';
 import 'sample_data.dart';
+import '../../core/services/practice_repository.dart';
 
 /// Provider for the active [InterviewEngine].
 /// Override this in `ProviderScope` when connecting a live AI backend.
@@ -436,3 +437,8 @@ class DemoRepositoryAnalysisRepository implements RepositoryAnalysisRepository {
   @override
   Future<void> remove(String id) async {}
 }
+
+/// Practice questions with instant marking; needs the server.
+final practiceRepositoryProvider = Provider<PracticeRepository>(
+  (ref) => const UnavailablePracticeRepository(),
+);

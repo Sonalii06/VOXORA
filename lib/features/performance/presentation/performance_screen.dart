@@ -133,7 +133,6 @@ class _PerformanceContent extends ConsumerWidget {
             padding: VoxoraBreakpoints.pageInsets(constraints.maxWidth),
             children: [
               VoxoraPageTitle(
-                eyebrow: 'SIGNAL',
                 title: 'Your progress',
                 subtitle:
                     'Based on $count scored '

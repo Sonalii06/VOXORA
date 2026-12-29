@@ -158,7 +158,7 @@ class _SettingsContent extends ConsumerWidget {
                 onSelected: (size) => change((s) => s.copyWith(textSize: size)),
               ),
               VoxoraSwitchTile(
-                icon: LucideIcons.zap,
+                icon: LucideIcons.pause,
                 title: 'Reduce motion',
                 subtitle: 'Skip page transition animations',
                 value: settings.reduceMotion,
@@ -189,7 +189,29 @@ class _SettingsContent extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: VoxoraSpacing.xl),
-          const SettingsSection(title: 'Audio', children: [VoiceCheckTile()]),
+          SettingsSection(
+            title: 'Audio',
+            children: [
+              VoxoraSwitchTile(
+                icon: LucideIcons.volume2,
+                title: 'Read questions aloud',
+                subtitle: 'Turn off to read them yourself',
+                value: settings.readsAloud,
+                onChanged: (value) =>
+                    change((s) => s.copyWith(readsAloud: value)),
+              ),
+              SettingsChoiceRow<SpeechRate>(
+                icon: LucideIcons.gauge,
+                title: 'Speaking speed',
+                value: settings.speechRate,
+                options: SpeechRate.values,
+                labelOf: (rate) => rate.label,
+                onSelected: (rate) =>
+                    change((s) => s.copyWith(speechRate: rate)),
+              ),
+              const VoiceCheckTile(),
+            ],
+          ),
           const SizedBox(height: VoxoraSpacing.xl),
           SettingsSection(
             title: 'Profile and data',
@@ -228,6 +250,16 @@ class _SettingsContent extends ConsumerWidget {
                 title: AppConstants.appName,
                 subtitle: AppConstants.tagline,
                 value: 'v${AppConstants.version}',
+              ),
+              SettingsActionTile(
+                icon: LucideIcons.lock,
+                title: 'Privacy policy',
+                onTap: () => context.push(AppRoutes.privacy),
+              ),
+              SettingsActionTile(
+                icon: LucideIcons.scale,
+                title: 'Terms of use',
+                onTap: () => context.push(AppRoutes.terms),
               ),
               SettingsActionTile(
                 icon: LucideIcons.fileText,

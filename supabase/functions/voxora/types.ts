@@ -54,6 +54,19 @@ export interface Project {
   summary: string;
 }
 
+export interface Education {
+  institution: string;
+  qualification: string;
+  period: string;
+}
+
+export interface Experience {
+  organisation: string;
+  role: string;
+  period: string;
+  summary: string;
+}
+
 export interface Resume {
   id: string;
   file_name: string;
@@ -64,6 +77,8 @@ export interface Resume {
   summary: string;
   skills: string[];
   projects: Project[];
+  education: Education[];
+  experience: Experience[];
   error_code: string | null;
   created_at: string;
 }
@@ -95,8 +110,32 @@ export interface Evaluation {
     score: number;
     feedback: string;
     stronger_answer: string;
+    missing_concepts: string[];
   }[];
 }
+
+/** One practice question; the marking fields are empty until it is answered. */
+export interface PracticeAttempt {
+  id: string;
+  user_id: string;
+  request_id: string;
+  topic: string;
+  difficulty: Difficulty;
+  prompt: string;
+  hint: string;
+  answer: string;
+  score: number | null;
+  feedback: string;
+  stronger_answer: string;
+  missing_concepts: string[];
+  created_at: string;
+  answered_at: string | null;
+}
+
+export type PracticeMarking = Pick<
+  PracticeAttempt,
+  "score" | "feedback" | "stronger_answer" | "missing_concepts"
+>;
 
 /** Persistence used by the handlers. Every method is scoped to one user. */
 export interface Store {
@@ -129,6 +168,23 @@ export interface Store {
     userId: string,
     repository: Omit<Repository, "id" | "created_at">,
   ): Promise<Repository>;
+  findPractice(userId: string, requestId: string): Promise<PracticeAttempt | null>;
+  getPractice(userId: string, id: string): Promise<PracticeAttempt | null>;
+  /** Newest first. */
+  recentPracticePrompts(userId: string, topic: string): Promise<string[]>;
+  /** Returns the existing attempt when the request id was already used. */
+  addPractice(
+    attempt: Pick<
+      PracticeAttempt,
+      "user_id" | "request_id" | "topic" | "difficulty" | "prompt" | "hint"
+    >,
+  ): Promise<PracticeAttempt>;
+  /** Does nothing when the attempt was already marked. */
+  markPractice(
+    userId: string,
+    id: string,
+    result: PracticeMarking & { answer: string; answered_at: string },
+  ): Promise<void>;
   deleteAccount(userId: string): Promise<void>;
 }
 

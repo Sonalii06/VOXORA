@@ -2,9 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/voxora_colors.dart';
 import '../theme/voxora_spacing.dart';
-import 'dots/dot_backdrop.dart';
 
-/// Static dotted placeholder block for loading layouts.
+/// Static placeholder block for loading layouts.
 class VoxoraSkeletonBox extends StatelessWidget {
   const VoxoraSkeletonBox({
     super.key,
@@ -30,8 +29,6 @@ class VoxoraSkeletonBox extends StatelessWidget {
             width: VoxoraSpacing.borderWidth,
           ),
         ),
-        clipBehavior: Clip.antiAlias,
-        child: const DotBackdrop(child: SizedBox.expand()),
       ),
     );
   }

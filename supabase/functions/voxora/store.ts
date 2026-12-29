@@ -3,6 +3,8 @@ import type {
   Answer,
   Evaluation,
   NewSession,
+  PracticeAttempt,
+  PracticeMarking,
   Question,
   Repository,
   Resume,
@@ -150,6 +152,50 @@ export class SupabaseStore implements Store {
       await this.db.from("repository_analyses")
         .insert({ ...repository, user_id: userId }).select().single(),
     ) as Repository;
+  }
+
+  async findPractice(userId: string, requestId: string): Promise<PracticeAttempt | null> {
+    return check(
+      await this.db.from("practice_attempts").select()
+        .eq("user_id", userId).eq("request_id", requestId).maybeSingle(),
+    ) as PracticeAttempt | null;
+  }
+
+  async getPractice(userId: string, id: string): Promise<PracticeAttempt | null> {
+    return check(
+      await this.db.from("practice_attempts").select()
+        .eq("user_id", userId).eq("id", id).maybeSingle(),
+    ) as PracticeAttempt | null;
+  }
+
+  async recentPracticePrompts(userId: string, topic: string): Promise<string[]> {
+    const rows = check(
+      await this.db.from("practice_attempts").select("prompt")
+        .eq("user_id", userId).eq("topic", topic)
+        .order("created_at", { ascending: false }).limit(20),
+    ) as { prompt: string }[];
+    return rows.map((row) => row.prompt);
+  }
+
+  async addPractice(
+    attempt: Parameters<Store["addPractice"]>[0],
+  ): Promise<PracticeAttempt> {
+    check(
+      await this.db.from("practice_attempts")
+        .upsert(attempt, { onConflict: "user_id,request_id", ignoreDuplicates: true }),
+    );
+    return (await this.findPractice(attempt.user_id, attempt.request_id))!;
+  }
+
+  async markPractice(
+    userId: string,
+    id: string,
+    result: PracticeMarking & { answer: string; answered_at: string },
+  ): Promise<void> {
+    check(
+      await this.db.from("practice_attempts").update(result)
+        .eq("user_id", userId).eq("id", id).is("answered_at", null),
+    );
   }
 
   async deleteAccount(userId: string): Promise<void> {
